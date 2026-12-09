@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>R3.13 — Générateur de QCM (18 questions) — Séance 2 : K-means</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #263449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --bad: #ef4444;
+      --bad-bg: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.35rem;
+      color: var(--accent);
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .btn-primary:hover { background: #7dd3fc; }
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #475569; }
+    .btn-success {
+      background: var(--ok);
+      color: #052e16;
+    }
+    .btn-success:hover { background: #4ade80; }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+    .badge {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .badge strong { color: var(--text); }
+
+    .question-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+    }
+    .question-card.correct {
+      border-color: var(--ok);
+      background: linear-gradient(180deg, var(--ok-bg), var(--card) 90px);
+    }
+    .question-card.wrong {
+      border-color: var(--bad);
+      background: linear-gradient(180deg, var(--bad-bg), var(--card) 90px);
+    }
+    .q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .q-num {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .q-cat {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #0f172a;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .q-text {
+      font-size: 1.03rem;
+      font-weight: 600;
+      margin: 0 0 14px;
+    }
+    pre {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      margin: 10px 0 14px;
+    }
+    code {
+      font-family: Consolas, Monaco, monospace;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    pre code { background: transparent; padding: 0; }
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .option-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .option-label:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+    .option-label input {
+      margin-top: 4px;
+      accent-color: var(--accent);
+    }
+    .option-label.opt-right {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+    }
+    .option-label.opt-wrong {
+      border-color: var(--bad);
+      background: var(--bad-bg);
+    }
+    .explanation {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.08);
+      border-left: 3px solid var(--accent);
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      display: none;
+    }
+    .explanation.visible { display: block; }
+
+    .result-box {
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 14px;
+      padding: 22px;
+      margin-top: 24px;
+      display: none;
+    }
+    .result-box.visible { display: block; }
+    .score-big {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0 0 6px;
+    }
+    .footer-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>R3.13 — Entraînement QCM (18 questions)</h1>
+        <p class="subtitle" id="subtitle-text">Séance 2 : K-means, Coude, Silhouette, Limites, Variantes & Distances</p>
+      </div>
+      <div class="controls">
+        <select id="mode-select" style="background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:10px; padding:10px 12px; font-weight:600; font-size:0.92rem;">
+          <option value="s2">Partie 2 : K-means (18 q.)</option>
+          <option value="s34">Parties 3 + 4 : CAH, DBSCAN & Éval (18 q.)</option>
+          <option value="s56" selected>Parties 5 + 6 : Dim. & Anomalies (28 q.)</option>
+        </select>
+        <button class="btn-primary" id="btn-new">Nouveau QCM (18 questions)</button>
+        <button class="btn-secondary" id="btn-errors" style="display:none;">Réviser mes erreurs</button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <span class="badge">Répondu : <strong id="answered-count">0</strong> / <strong id="total-count">28</strong></span>
+        <span class="badge">Barème : <strong>+1 / -0,5 / 0</strong></span>
+        <span class="badge">Temps : <strong id="timer">00:00</strong></span>
+      </div>
+      <button class="btn-success" id="btn-submit">Corriger le QCM</button>
+    </div>
+
+    <div id="quiz-container"></div>
+
+    <div class="result-box" id="result-box">
+      <p class="score-big" id="score-text"></p>
+      <p id="score-detail" style="margin:0; color:var(--muted);"></p>
+      <div class="footer-actions">
+        <button class="btn-primary" onclick="generateNewQuiz()">Générer un nouveau QCM de 18 questions</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // --- Générateurs dynamiques (nouveaux calculs à chaque tirage) ---
+    function generateDynamicQuestions() {
+      const dyn = [];
+
+      // 1. Calcul à la main : centroïdes après 1 mise à jour (1D)
+      {
+        const a1 = randInt(10, 20) * 2;
+        const a2 = a1 + 2;
+        const a3 = a1 + 4;
+        const b1 = a1 + 16;
+        const b2 = b1 + 4;
+        const m1 = (a1 + a2 + a3) / 3;
+        const m2 = (b1 + b2) / 2;
+        dyn.push({
+          cat: "Calcul à la main",
+          q: `On applique K-means (k = 2) sur les températures [${a1}, ${a2}, ${a3}, ${b1}, ${b2}] avec les centroïdes initiaux μ₁ = ${a1} et μ₂ = ${b2}. Que valent les nouveaux centroïdes après la première étape d'affectation et mise à jour ?`,
+          options: [
+            `μ₁ = ${m1} et μ₂ = ${m2}`,
+            `μ₁ = ${a1} et μ₂ = ${b2}`,
+            `μ₁ = ${m1 + 2} et μ₂ = ${m2 - 2}`,
+            `μ₁ = ${(a1 + a2) / 2} et μ₂ = ${(a3 + b1 + b2) / 3}`
+          ],
+          correct: 0,
+          exp: `${a1}, ${a2}, ${a3} sont plus proches de ${a1} (moyenne = ${m1}), et ${b1}, ${b2} sont plus proches de ${b2} (moyenne = ${m2}).`
+        });
+      }
+
+      // 2. Calcul d'inertie intra-classe J
+      {
+        const c1 = randInt(5, 15);
+        const d1 = randInt(1, 3);
+        const c2 = c1 + 20;
+        const d2 = randInt(1, 3);
+        const pts1 = [c1 - d1, c1, c1 + d1];
+        const pts2 = [c2 - d2, c2 + d2];
+        const J = 2 * d1 * d1 + 2 * d2 * d2;
+        dyn.push({
+          cat: "Calcul d'inertie",
+          q: `Soient deux clusters finaux : C₁ = {${pts1.join(", ")}} de centroïde μ₁ = ${c1}, et C₂ = {${pts2.join(", ")}} de centroïde μ₂ = ${c2}. Que vaut l'inertie intra-classe J ?`,
+          options: [
+            `${J}`,
+            `${2 * d1 + 2 * d2}`,
+            `${J + 4}`,
+            `${d1 * d1 + d2 * d2}`
+          ],
+          correct: 0,
+          exp: `J = Σ(x - μ)² = (${d1}² + 0² + ${d1}²) + (${d2}² + ${d2}²) = ${2 * d1 * d1} + ${2 * d2 * d2} = ${J}.`
+        });
+      }
+
+      // 3. Calcul du coefficient de silhouette
+      {
+        const pairs = [
+          { a: 0.2, b: 0.8, s: "0.75" },
+          { a: 0.4, b: 0.8, s: "0.50" },
+          { a: 0.5, b: 1.0, s: "0.50" },
+          { a: 0.9, b: 0.6, s: "-0.33" },
+          { a: 0.3, b: 0.6, s: "0.50" }
+        ];
+        const p = pairs[randInt(0, pairs.length - 1)];
+        const wrong1 = ((p.a - p.b) / Math.max(p.a, p.b)).toFixed(2);
+        const wrong2 = ((p.b - p.a) / Math.min(p.a, p.b)).toFixed(2);
+        const wrong3 = ((p.b + p.a) / 2).toFixed(2);
+        const opts = Array.from(new Set([p.s, wrong1, wrong2, wrong3]));
+        while (opts.length < 4) opts.push((Math.random()).toFixed(2));
+        dyn.push({
+          cat: "Silhouette",
+          q: `Pour un point i, la distance moyenne aux points de son cluster vaut a(i) = ${p.a} et la plus petite distance moyenne vers un autre cluster vaut b(i) = ${p.b}. Que vaut son coefficient de silhouette s(i) ?`,
+          options: opts,
+          correct: 0,
+          exp: `s(i) = (b(i) - a(i)) / max(a(i), b(i)) = (${p.b} - ${p.a}) / ${Math.max(p.a, p.b)} = ${p.s}.`
+        });
+      }
+
+      // 4. Calcul de distance (Manhattan vs Tchebychev vs Euclidienne)
+      {
+        const dx = randInt(2, 5);
+        const dy = randInt(1, 4);
+        const distType = randInt(0, 1); // 0 = Manhattan, 1 = Tchebychev
+        const x1 = randInt(1, 5), y1 = randInt(1, 5);
+        const x2 = x1 + dx, y2 = y1 + dy;
+        if (distType === 0) {
+          dyn.push({
+            cat: "Distances",
+            q: `Quelle est la distance de Manhattan (L₁) entre A(${x1}, ${y1}) et B(${x2}, ${y2}) ?`,
+            options: [
+              `${dx + dy}`,
+              `${Math.max(dx, dy)}`,
+              `${Math.hypot(dx, dy).toFixed(2)}`,
+              `${dx * dx + dy * dy}`
+            ],
+            correct: 0,
+            exp: `d₁(A, B) = |${x2} - ${x1}| + |${y2} - ${y1}| = ${dx} + ${dy} = ${dx + dy}.`
+          });
+        } else {
+          dyn.push({
+            cat: "Distances",
+            q: `Quelle est la distance de Tchebychev (L∞) entre A(${x1}, ${y1}) et B(${x2}, ${y2}) ?`,
+            options: [
+              `${Math.max(dx, dy)}`,
+              `${dx + dy}`,
+              `${Math.min(dx, dy)}`,
+              `${dx * dy}`
+            ],
+            correct: 0,
+            exp: `d∞(A, B) = max(|${x2} - ${x1}|, |${y2} - ${y1}|) = max(${dx}, ${dy}) = ${Math.max(dx, dy)}.`
+          });
+        }
+      }
+
+      return dyn;
+    }
+
+    // --- Banque complète de questions Séance 2 (K-means) ---
+    const staticBank = [
+      {
+        cat: "Principe K-means",
+        q: "Quel critère mathématique l'algorithme K-means cherche-t-il à minimiser ?",
+        options: [
+          "L'inertie intra-classe (somme des carrés des distances aux centroïdes)",
+          "L'inertie inter-classe (distance entre les centroïdes)",
+          "Le coefficient de silhouette moyen",
+          "La divergence de Kullback-Leibler"
+        ],
+        correct: 0,
+        exp: "K-means minimise J = Σ_j Σ_{x_i ∈ C_j} ||x_i - μ_j||₂², appelée inertie intra-classe (WCSS)."
+      },
+      {
+        cat: "Principe K-means",
+        q: "Quelles sont les deux étapes répétées en alternance dans l'algorithme K-means ?",
+        options: [
+          "Affectation des points au centroïde le plus proche, puis mise à jour des centroïdes par la moyenne",
+          "Calcul de la matrice de covariance, puis extraction des valeurs propres",
+          "Fusion des deux groupes les plus proches, puis tracé du dendrogramme",
+          "Tirage aléatoire d'arbres binaires, puis calcul de la profondeur moyenne"
+        ],
+        correct: 0,
+        exp: "K-means alterne affectation (plus proche centroïde) et mise à jour (moyenne des points de chaque cluster)."
+      },
+      {
+        cat: "Principe K-means",
+        q: "Dans K-means, le centroïde μ_j d'un cluster C_j est :",
+        options: [
+          "Le vecteur moyen des points du cluster (qui peut ne correspondre à aucune observation réelle)",
+          "Obligatoirement une observation réelle tirée du jeu de données",
+          "La médiane de chaque variable uniquement",
+          "Le point le plus éloigné des autres clusters"
+        ],
+        correct: 0,
+        exp: "Contrairement au médoïde (K-medoids), le centroïde est une moyenne et n'est pas forcément un point réel."
+      },
+      {
+        cat: "Principe K-means",
+        q: "Pourquoi K-means utilise-t-il la distance euclidienne au carré dans la fonction objectif J ?",
+        options: [
+          "Les grands écarts pèsent davantage et la moyenne arithmétique minimise exactement cette somme",
+          "Pour rendre l'algorithme insensible aux valeurs aberrantes",
+          "Pour pouvoir traiter directement des variables textuelles sans encodage",
+          "Pour garantir l'atteinte systématique de l'optimum global dès la 1ère exécution"
+        ],
+        correct: 0,
+        exp: "La moyenne minimise la somme des carrés des écarts, ce qui donne aussi plus de poids aux grands écarts."
+      },
+      {
+        cat: "Principe K-means",
+        q: "À propos de la convergence de K-means, quelle affirmation est VRAIE ?",
+        options: [
+          "L'inertie diminue à chaque itération, mais l'algorithme peut converger vers un optimum local",
+          "L'inertie peut augmenter d'une itération à l'autre",
+          "K-means converge toujours vers l'optimum global unique quel que soit le départ",
+          "K-means ne s'arrête jamais sans un paramètre max_iter"
+        ],
+        correct: 0,
+        exp: "J décroît de manière monotone mais dépend de l'initialisation (risque d'optimum local)."
+      },
+      {
+        cat: "Principe K-means",
+        q: "Sur quel type de variables la moyenne (donc K-means standard) a-t-elle un sens direct ?",
+        options: [
+          "Uniquement des variables numériques",
+          "Uniquement des variables catégorielles nominales",
+          "Des identifiants texte comme machine_id sans encodage",
+          "Uniquement des variables binaires"
+        ],
+        correct: 0,
+        exp: "La moyenne et la distance euclidienne n'ont de sens que sur des variables numériques."
+      },
+      {
+        cat: "Principe K-means",
+        q: "Quels sont les critères d'arrêt habituels de K-means ?",
+        options: [
+          "Stabilisation des groupes, variation négligeable de l'inertie J, ou nombre maximal d'itérations atteint",
+          "Atteinte d'une silhouette égale à 1 uniquement",
+          "Égalité parfaite des effectifs de tous les clusters",
+          "Disparition de toutes les valeurs aberrantes"
+        ],
+        correct: 0,
+        exp: "On arrête quand les affectations ne changent plus, que J varie très peu, ou à max_iter."
+      },
+      {
+        cat: "Coude & Inertie",
+        q: "Comment évolue l'inertie intra-classe J lorsque le nombre de clusters k augmente ?",
+        options: [
+          "Elle diminue de façon monotone et vaut 0 lorsque k = n",
+          "Elle augmente jusqu'à un maximum puis redescend",
+          "Elle reste constante quel que soit k",
+          "Elle atteint son minimum pour k = 2"
+        ],
+        correct: 0,
+        exp: "Plus il y a de centres, plus les points sont proches de leur centre ; pour k = n, chaque point est son propre centre (J = 0)."
+      },
+      {
+        cat: "Coude & Inertie",
+        q: "Que signifie une inertie intra-classe faible ?",
+        options: [
+          "Que les points sont proches de leur centre dans l'espace fourni, sans prouver que les groupes sont vrais ou causaux",
+          "Que les clusters représentent nécessairement des lois physiques exactes",
+          "Que le modèle est immunisé contre les valeurs aberrantes",
+          "Que toutes les variables ont la même importance métier"
+        ],
+        correct: 0,
+        exp: "Le cours insiste : une inertie faible mesure la compacité géométrique dans l'espace choisi, pas une vérité causale."
+      },
+      {
+        cat: "Coude & Inertie",
+        q: "En quoi consiste la méthode du coude (elbow method) ?",
+        options: [
+          "Tracer l'inertie J pour plusieurs k et chercher la rupture de pente (compromis compacité / simplicité)",
+          "Choisir le k qui donne l'inertie exactement égale à 0",
+          "Choisir le plus grand k possible",
+          "Comparer les longueurs des branches d'un dendrogramme"
+        ],
+        correct: 0,
+        exp: "On cherche le point d'inflexion où ajouter un cluster n'apporte plus qu'un gain marginal d'inertie."
+      },
+      {
+        cat: "Silhouette",
+        q: "Dans la formule du coefficient de silhouette s(i) = (b(i) - a(i)) / max(a(i), b(i)), que représente b(i) ?",
+        options: [
+          "La plus petite distance moyenne de i vers un autre cluster (le cluster voisin le plus proche)",
+          "La distance moyenne de i aux autres points de son propre cluster",
+          "La distance de i au centroïde le plus éloigné",
+          "La variance totale du cluster contenant i"
+        ],
+        correct: 0,
+        exp: "a(i) est la cohésion intra-cluster ; b(i) est la séparation vers le cluster voisin le plus proche."
+      },
+      {
+        cat: "Silhouette",
+        q: "Dans quel intervalle se situe toujours le coefficient de silhouette s(i) ?",
+        options: [
+          "[-1, 1]",
+          "[0, 1]",
+          "[0, +∞[",
+          "]-∞, +∞["
+        ],
+        correct: 0,
+        exp: "Par définition, s(i) = (b - a) / max(a, b) est toujours compris entre -1 et +1."
+      },
+      {
+        cat: "Silhouette",
+        q: "Si un point i possède un coefficient de silhouette proche de 0, que cela indique-t-il ?",
+        options: [
+          "Le point se situe à la frontière entre deux clusters",
+          "Le point est parfaitement au cœur de son cluster",
+          "Le point est certainement dans un cluster optimal",
+          "Il faut obligatoirement fixer k = 1"
+        ],
+        correct: 0,
+        exp: "s(i) ≈ 0 signifie a(i) ≈ b(i), donc le point est à égale distance de son cluster et du voisin."
+      },
+      {
+        cat: "Silhouette",
+        q: "Quelle est la principale limite du score de silhouette ?",
+        options: [
+          "Il dépend de la distance choisie et suppose des clusters convexes (faible sur des formes en anneaux ou lunes)",
+          "Il ne fonctionne que pour k = 2",
+          "Il augmente automatiquement quand k = n",
+          "Il ignore totalement la séparation entre clusters"
+        ],
+        correct: 0,
+        exp: "La silhouette pénalise les formes non convexes (anneaux, croissants) et ne prouve pas à elle seule la meilleure segmentation métier."
+      },
+      {
+        cat: "Silhouette",
+        q: "Sur l'atelier connecté (TP2), la silhouette est maximale à k = 2 (~0,48) mais on choisit souvent k = 4 (~0,28). Pourquoi ?",
+        options: [
+          "Le choix de k est un compromis entre indicateurs et besoin métier (distinguer nominal, charge élevée, usure...)",
+          "Parce que scikit-learn interdit k = 2",
+          "Parce qu'une silhouette plus faible est toujours meilleure",
+          "Parce que k = 2 donne une inertie nulle"
+        ],
+        correct: 0,
+        exp: "k = 2 ne sépare que machines légères vs chargées, alors que la maintenance a besoin de plusieurs régimes de fonctionnement."
+      },
+      {
+        cat: "Limites K-means",
+        q: "Quel est l'effet d'une valeur aberrante (pic capteur extrême) sur K-means ?",
+        options: [
+          "Elle attire le centroïde vers elle car la moyenne est sensible aux extrêmes",
+          "Elle est automatiquement ignorée et classée comme bruit (-1)",
+          "Elle n'a aucun impact grâce à la distance euclidienne au carré",
+          "Elle améliore toujours la silhouette moyenne"
+        ],
+        correct: 0,
+        exp: "La moyenne (et le carré des distances) rend K-means très sensible aux valeurs aberrantes."
+      },
+      {
+        cat: "Limites K-means",
+        q: "Pourquoi est-il indispensable de standardiser les variables (StandardScaler) avant K-means sur des mesures hétérogènes (température, vibration, courant, cadence) ?",
+        options: [
+          "Sinon une variable à grande amplitude numérique domine le calcul des distances",
+          "Pour transformer les variables catégorielles en moyennes",
+          "Pour supprimer automatiquement les valeurs manquantes (NaN)",
+          "Pour forcer tous les clusters à avoir le même effectif"
+        ],
+        correct: 0,
+        exp: "Sans standardisation, la cadence (en centaines) écrase la vibration (en mm/s). Sur le TP, l'ARI entre les deux partitions n'est que d'environ 0,56."
+      },
+      {
+        cat: "Limites K-means",
+        q: "Sur quelle géométrie de données K-means échoue-t-il typiquement ?",
+        options: [
+          "Des groupes non sphériques / non convexes (anneaux concentriques, lunes, dérive très allongée)",
+          "Des nuages gaussiens bien séparés et de taille comparable",
+          "Des données standardisées en 2D bien groupées en boules",
+          "Des données unidimensionnelles avec 2 modes bien distincts"
+        ],
+        correct: 0,
+        exp: "K-means suppose des groupes compacts, convexes et de taille comparable."
+      },
+      {
+        cat: "Variantes",
+        q: "Comment fonctionne l'initialisation K-means++ (init='k-means++') ?",
+        options: [
+          "Elle choisit un 1er centre, puis tire les suivants avec une probabilité proportionnelle au carré de la distance au centre déjà choisi le plus proche (D²)",
+          "Elle place tous les centres initiaux à l'origine (0, 0, ...)",
+          "Elle lance une CAH complète avant chaque itération",
+          "Elle choisit les centres uniquement parmi les valeurs aberrantes"
+        ],
+        correct: 0,
+        exp: "K-means++ espace les centres initiaux via une probabilité proportionnelle à D², limitant les mauvaises initialisations."
+      },
+      {
+        cat: "Variantes",
+        q: "Quel avantage offre K-medoids par rapport à K-means ?",
+        options: [
+          "Il choisit un point réel comme centre, est plus robuste aux valeurs aberrantes et accepte d'autres distances (Manhattan, Minkowski)",
+          "Il est beaucoup plus rapide sur de très grands jeux de données",
+          "Il trouve automatiquement le nombre optimal de clusters k",
+          "Il ne nécessite jamais de définir une distance"
+        ],
+        correct: 0,
+        exp: "K-medoids est plus robuste aux pics parasites et compatible avec toute distance, au prix d'un coût de calcul plus élevé."
+      },
+      {
+        cat: "Distances",
+        q: "Quelle distance a une boule unité en forme de losange (en 2D) / octaèdre (en 3D) et résiste mieux à un pic isolé sur un seul capteur ?",
+        options: [
+          "La distance de Manhattan (L₁)",
+          "La distance Euclidienne (L₂)",
+          "La distance de Tchebychev (L∞)",
+          "La distance Cosinus"
+        ],
+        correct: 0,
+        exp: "L₁ somme les valeurs absolues des écarts : boule unité en losange et pas de mise au carré qui amplifierait un pic."
+      },
+      {
+        cat: "Distances",
+        q: "Quelle distance correspond au déplacement du roi aux échecs (boule unité carrée/cubique) et sert si un seul capteur hors tolérance suffit à déclasser le relevé ?",
+        options: [
+          "La distance de Tchebychev (L∞)",
+          "La distance de Manhattan (L₁)",
+          "La distance de Mahalanobis",
+          "La distance de Hamming"
+        ],
+        correct: 0,
+        exp: "L∞ = max_i |a_i - b_i|, uniquement pilotée par le plus grand écart sur une coordonnée."
+      },
+      {
+        cat: "Distances",
+        q: "Pour quelles valeurs de p la distance de Minkowski L_p viole-t-elle l'inégalité triangulaire ?",
+        options: [
+          "p < 1",
+          "p = 1",
+          "p = 2",
+          "p > 2"
+        ],
+        correct: 0,
+        exp: "Minkowski est une vraie métrique pour p ≥ 1 (L₁, L₂, L∞), mais pour p < 1 l'inégalité triangulaire est violée."
+      },
+      {
+        cat: "Distances",
+        q: "Quelle distance ne mesure que l'angle entre deux vecteurs (indépendante de l'amplitude globale) et convient aux signatures vibratoires par bande de fréquence ?",
+        options: [
+          "La distance Cosinus",
+          "La distance de Tchebychev",
+          "La distance Euclidienne",
+          "La distance de Manhattan"
+        ],
+        correct: 0,
+        exp: "La similarité/distance cosinus compare l'orientation (répartition relative) sans tenir compte de la norme."
+      },
+      {
+        cat: "Distances",
+        q: "Quelle distance tient compte de la covariance des données (boule unité elliptique) et est adaptée à des capteurs corrélés comme température et courant ?",
+        options: [
+          "La distance de Mahalanobis",
+          "La distance de Hamming",
+          "La distance de Tchebychev",
+          "La distance de Canberra"
+        ],
+        correct: 0,
+        exp: "Mahalanobis pondère par l'inverse de la matrice de covariance pour neutraliser les corrélations entre capteurs."
+      },
+      {
+        cat: "Distances",
+        q: "Quelle propriété géométrique possède la distance Euclidienne (L₂) que ne possèdent pas L₁ ni L∞ ?",
+        options: [
+          "Elle est invariante par rotation (boule unité circulaire/sphérique)",
+          "Elle ne dépend jamais de l'échelle des variables",
+          "Elle ne mesure que le maximum des coordonnées",
+          "Elle compte uniquement le nombre de bits différents"
+        ],
+        correct: 0,
+        exp: "La boule unité de L₂ est un cercle/sphère, d'où son invariance par rotation."
+      },
+      {
+        cat: "Code Python",
+        q: "Dans scikit-learn, à quoi sert le paramètre n_init=20 dans KMeans(n_clusters=4, n_init=20, random_state=42) ?",
+        options: [
+          "À lancer l'algorithme 20 fois avec des initialisations différentes et garder la meilleure inertie",
+          "À fixer le nombre maximal d'itérations d'une seule exécution à 20",
+          "À tester automatiquement k de 1 à 20",
+          "À diviser le jeu de données en 20 plis de validation croisée"
+        ],
+        correct: 0,
+        exp: "n_init répète l'initialisation plusieurs fois pour éviter de rester bloqué sur un mauvais optimum local."
+      },
+      {
+        cat: "Code Python",
+        q: "Que renvoie l'attribut model.inertia_ après l'ajustement d'un KMeans dans scikit-learn ?",
+        options: [
+          "La somme des carrés des distances des échantillons à leur centroïde le plus proche (inertie intra-classe J)",
+          "Le score de silhouette moyen",
+          "La matrice des distances entre centroïdes",
+          "Le nombre d'itérations effectuées"
+        ],
+        correct: 0,
+        exp: "model.inertia_ donne directement la valeur finale de J."
+      },
+      {
+        cat: "Code Python",
+        q: "Dans le TP2 sur l'atelier connecté, pourquoi fait-on X.groupby(labels).median() sur X (données brutes) plutôt que sur X_std ?",
+        options: [
+          "Pour lire le profil de chaque régime dans les unités d'origine (°C, mm/s, A...) et limiter l'effet des valeurs extrêmes",
+          "Parce que groupby ne fonctionne pas sur des tableaux standardisés",
+          "Parce que KMeans a besoin des médianes pour calculer l'inertie",
+          "Pour calculer la distance de Mahalanobis"
+        ],
+        correct: 0,
+        exp: "On ajuste KMeans sur X_std, mais on interprète les clusters dans les unités métier d'origine (avec la médiane, plus robuste)."
+      },
+      {
+        cat: "Code Python",
+        q: "Dans le TP2, quelles colonnes du fichier atelier_connecte.csv doivent être EXCLUES avant de lancer K-means sur les régimes ?",
+        options: [
+          "defaut, alarme_* et regime_reference (ce sont des cibles/alertes, pas des mesures capteurs)",
+          "temperature et vibration",
+          "courant et cadence",
+          "Toutes les colonnes numériques"
+        ],
+        correct: 0,
+        exp: "On segmente uniquement sur les 4 mesures capteurs (temperature, vibration, courant, cadence) sans utiliser les étiquettes/alertes."
+      },
+      {
+        cat: "Code Python",
+        q: "Quelle fonction de sklearn.metrics permet de calculer le score de silhouette moyen d'une partition ?",
+        options: [
+          "silhouette_score(X_std, labels)",
+          "inertia_score(X_std, labels)",
+          "elbow_score(X_std, labels)",
+          "adjusted_rand_score(X_std, labels)"
+        ],
+        correct: 0,
+        exp: "from sklearn.metrics import silhouette_score ; silhouette_score(X_std, labels)."
+      },
+      {
+        cat: "Code Python",
+        q: "Que mesure l'ARI (Adjusted Rand Index) utilisé dans le TP2 quand on compare la partition standardisée à la partition non standardisée ?",
+        options: [
+          "La ressemblance entre deux partitions (1 = identiques, ~0 = accord au hasard)",
+          "L'inertie totale du modèle",
+          "La distance moyenne au plus proche voisin",
+          "Le pourcentage de valeurs manquantes imputées"
+        ],
+        correct: 0,
+        exp: "L'ARI compare deux clusterings : s'il vaut ~0,56, c'est que l'absence de standardisation change fortement les groupes."
+      }
+    ];
+
+    // --- Générateurs dynamiques Séances 3 + 4 ---
+    function generateDynamicQuestionsS34() {
+      const dyn = [];
+
+      // 1. CAH : matrice de distances 1D (3 points) -> première fusion
+      {
+        const a = randInt(50, 70);
+        const gap1 = randInt(1, 2);
+        const gap2 = gap1 + randInt(2, 4);
+        const b = a + gap1;
+        const c = b + gap2;
+        dyn.push({
+          cat: "CAH (Calcul)",
+          q: `En CAH, on a 3 machines A = [${a}], B = [${b}], C = [${c}] (°C). Quelle est la première fusion effectuée et à quelle distance ?`,
+          options: [
+            `A et B à la distance ${gap1}`,
+            `B et C à la distance ${gap2}`,
+            `A et C à la distance ${gap1 + gap2}`,
+            `A et B à la distance ${gap1 + gap2}`
+          ],
+          correct: 0,
+          exp: `d(A, B) = ${gap1}, d(B, C) = ${gap2}, d(A, C) = ${gap1 + gap2}. La plus petite distance est ${gap1} entre A et B.`
+        });
+      }
+
+      // 2. DBSCAN : point cœur / frontière / bruit
+      {
+        const minPts = randInt(4, 6);
+        const nbVoisins = minPts - 1;
+        dyn.push({
+          cat: "DBSCAN (Règle)",
+          q: `Avec min_samples = ${minPts}, un point p possède ${nbVoisins} points dans son ε-voisinage (lui compris), et l'un de ces voisins est un point cœur. Quel est le statut de p ?`,
+          options: [
+            `Point frontière`,
+            `Point cœur`,
+            `Point de bruit (-1)`,
+            `Centroïde`
+          ],
+          correct: 0,
+          exp: `|N_ε(p)| = ${nbVoisins} < ${minPts}, donc p n'est pas cœur, mais il est dans le rayon ε d'un point cœur : c'est un point frontière.`
+        });
+      }
+
+      // 3. Pureté à la main sur une petite table de contingence
+      {
+        const c1a = randInt(3, 5), c1b = randInt(1, 2);
+        const c2a = randInt(0, 1), c2b = randInt(3, 5);
+        const n = c1a + c1b + c2a + c2b;
+        const sumMax = Math.max(c1a, c1b) + Math.max(c2a, c2b);
+        const pur = (sumMax / n).toFixed(2);
+        const wrong1 = ((Math.min(c1a, c1b) + Math.min(c2a, c2b)) / n).toFixed(2);
+        const wrong2 = (c1a / n).toFixed(2);
+        const wrong3 = Math.min(0.99, parseFloat(pur) + 0.15).toFixed(2);
+        const opts = Array.from(new Set([pur, wrong1, wrong2, wrong3]));
+        while (opts.length < 4) opts.push((Math.random()).toFixed(2));
+        dyn.push({
+          cat: "Pureté (Calcul)",
+          q: `Table de contingence (n = ${n}) : Cluster 1 contient (${c1a} nominal, ${c1b} dégradé) et Cluster 2 contient (${c2a} nominal, ${c2b} dégradé). Que vaut la pureté ?`,
+          options: opts,
+          correct: 0,
+          exp: `Pureté = (max(${c1a}, ${c1b}) + max(${c2a}, ${c2b})) / ${n} = ${sumMax} / ${n} = ${pur}.`
+        });
+      }
+
+      // 4. Sens d'optimisation d'une métrique interne
+      {
+        const metrics = [
+          { name: "Davies-Bouldin (davies_bouldin_score)", ans: "Minimiser (plus il est petit, mieux c'est)", wrong: ["Maximiser (plus il est grand, mieux c'est)", "Viser exactement 0,5", "Viser -1"] },
+          { name: "Calinski-Harabasz (calinski_harabasz_score)", ans: "Maximiser (plus il est grand, mieux c'est)", wrong: ["Minimiser (plus il est petit, mieux c'est)", "Viser 0", "Viser -1"] }
+        ];
+        const m = metrics[randInt(0, 1)];
+        dyn.push({
+          cat: "Métriques internes",
+          q: `Pour évaluer un clustering avec l'indice de ${m.name}, dans quel sens faut-il l'optimiser ?`,
+          options: [m.ans, ...m.wrong],
+          correct: 0,
+          exp: `Silhouette et Calinski-Harabasz sont à maximiser (↗) ; Davies-Bouldin est à minimiser (↘).`
+        });
+      }
+
+      return dyn;
+    }
+
+    // --- Banque Séances 3 + 4 : CAH, DBSCAN, Évaluation, Profilage & Stabilité ---
+    const staticBankS34 = [
+      {
+        cat: "CAH (Principe)",
+        q: "Comment procède la Classification Ascendante Hiérarchique (CAH) ?",
+        options: [
+          "Elle part de n singletons et fusionne à chaque étape les deux groupes les plus proches jusqu'à tout regrouper",
+          "Elle fixe k centres au hasard puis les déplace par la moyenne",
+          "Elle cherche des zones denses séparées par du bruit (-1)",
+          "Elle projette les données en 2D via les vecteurs propres"
+        ],
+        correct: 0,
+        exp: "La CAH est ascendante (bottom-up) : elle part de n groupes de 1 point et fusionne itérativement selon un critère de liaison."
+      },
+      {
+        cat: "CAH (Liaisons)",
+        q: "Quel critère de liaison en CAH risque de provoquer un « effet de chaîne » (un groupe géant + des singletons) ?",
+        options: [
+          "La liaison simple (single : min des distances entre paires)",
+          "La liaison complète (complete : max des distances)",
+          "La liaison de Ward",
+          "La liaison moyenne (average)"
+        ],
+        correct: 0,
+        exp: "Avec single (distance minimale), deux groupes sont fusionnés dès que deux points périphériques sont proches, créant un effet de chaîne."
+      },
+      {
+        cat: "CAH (Liaisons)",
+        q: "Que cherche à minimiser la liaison de Ward à chaque fusion en CAH ?",
+        options: [
+          "L'augmentation de l'inertie intra-groupe (somme des carrés)",
+          "La distance minimale entre deux points frontières",
+          "Le nombre de points de bruit (-1)",
+          "Le score de Davies-Bouldin"
+        ],
+        correct: 0,
+        exp: "Ward fusionne les deux groupes qui font le moins augmenter l'inertie intra-classe (groupes compacts et de variance comparable)."
+      },
+      {
+        cat: "CAH (Liaisons)",
+        q: "Quelle liaison en CAH utilise d(A, B) = max d(x, y) pour x ∈ A et y ∈ B, favorisant des groupes compacts ?",
+        options: [
+          "La liaison complète (complete)",
+          "La liaison simple (single)",
+          "La liaison moyenne (average)",
+          "La liaison de Manhattan"
+        ],
+        correct: 0,
+        exp: "complete = distance maximale entre deux points des deux groupes."
+      },
+      {
+        cat: "CAH (Dendrogramme)",
+        q: "Sur un dendrogramme, que représente la hauteur d'un nœud de fusion ?",
+        options: [
+          "Le niveau de dissimilarité (distance) au moment où les deux groupes fusionnent",
+          "Le coefficient de silhouette du cluster",
+          "L'effectif total du jeu de données",
+          "Le numéro du cluster attribué par K-means"
+        ],
+        correct: 0,
+        exp: "Plus on coupe haut sur le dendrogramme, moins il y a de groupes ; une grande marche verticale suggère une coupure candidate."
+      },
+      {
+        cat: "CAH (Code Python)",
+        q: "Dans scipy.cluster.hierarchy, quelle fonction permet d'obtenir les étiquettes de 3 clusters à partir de la matrice de fusions Z ?",
+        options: [
+          "fcluster(Z, t=3, criterion='maxclust')",
+          "dendrogram(Z, k=3)",
+          "linkage(Z, n_clusters=3)",
+          "cut_tree_kmeans(Z, 3)"
+        ],
+        correct: 0,
+        exp: "linkage() calcule l'arbre Z, dendrogram() le trace, et fcluster(Z, t=3, criterion='maxclust') coupe en 3 groupes."
+      },
+      {
+        cat: "DBSCAN (Définitions)",
+        q: "Dans DBSCAN, quelle étiquette scikit-learn attribue-t-il aux points de bruit ?",
+        options: [
+          "-1",
+          "0",
+          "NaN",
+          "999"
+        ],
+        correct: 0,
+        exp: "Les points qui ne sont ni cœur ni frontière sont étiquetés -1."
+      },
+      {
+        cat: "DBSCAN (Définitions)",
+        q: "À quelle condition un point p est-il un « point cœur » (core point) dans DBSCAN ?",
+        options: [
+          "Son ε-voisinage contient au moins min_samples points (|N_ε(p)| ≥ min_samples)",
+          "Il est le centroïde exact du cluster",
+          "Il est à distance ≤ ε d'un seul autre point",
+          "Son coefficient de silhouette vaut 1"
+        ],
+        correct: 0,
+        exp: "Un point cœur a au moins min_samples voisins dans un rayon ε."
+      },
+      {
+        cat: "DBSCAN (Paramètres)",
+        q: "Que se passe-t-il dans DBSCAN si l'on choisit un rayon ε (eps) TROP PETIT ?",
+        options: [
+          "Beaucoup de points sont classés comme bruit (-1) et les groupes sont fragmentés",
+          "Tous les points fusionnent en un seul cluster géant",
+          "Le nombre de points cœur augmente fortement",
+          "DBSCAN se comporte exactement comme K-means"
+        ],
+        correct: 0,
+        exp: "Un ε trop petit empêche les points d'atteindre min_samples voisins → explosion du bruit."
+      },
+      {
+        cat: "DBSCAN (Paramètres)",
+        q: "Comment choisit-on une zone candidate pour le paramètre ε (eps) dans DBSCAN ?",
+        options: [
+          "En traçant les distances au k-ième voisin triées (k ≈ min_samples) et en cherchant le coude",
+          "En prenant la variance maximale des variables",
+          "En maximisant la pureté sur regime_reference",
+          "En prenant la hauteur maximale du dendrogramme"
+        ],
+        correct: 0,
+        exp: "Le graphe des k-distances triées (avec NearestNeighbors) présente un coude qui indique le passage des zones denses aux points isolés."
+      },
+      {
+        cat: "DBSCAN (Limites)",
+        q: "Dans quel cas DBSCAN est-il en difficulté même avec un bon réglage ?",
+        options: [
+          "Lorsque les clusters ont des densités très différentes (un seul ε ne convient pas à tous)",
+          "Lorsque les clusters ont une forme de lune ou d'anneau",
+          "Lorsque le jeu de données contient des valeurs aberrantes",
+          "Lorsqu'on ne connaît pas le nombre k à l'avance"
+        ],
+        correct: 0,
+        exp: "DBSCAN gère très bien lunes/anneaux et bruit, mais peine quand les densités varient fortement d'un cluster à l'autre."
+      },
+      {
+        cat: "DBSCAN (Évaluation)",
+        q: "Comment doit-on calculer le score de silhouette pour évaluer un résultat DBSCAN qui contient du bruit (-1) ?",
+        options: [
+          "Hors bruit (X_std[~bruit], labels[~bruit]), en rapportant toujours la part de bruit à côté",
+          "En incluant le bruit (-1) comme un cluster normal",
+          "En remplaçant -1 par 0 avant d'appeler silhouette_score",
+          "Il est impossible de calculer une silhouette avec DBSCAN"
+        ],
+        correct: 0,
+        exp: "La silhouette n'a pas de sens pour les points de bruit (-1) ; il faut l'évaluer hors bruit tout en affichant le % de bruit."
+      },
+      {
+        cat: "DBSCAN (Atelier)",
+        q: "Dans l'atelier connecté (TP3), que constate-t-on sur les ~12 % de points classés en bruit (-1) par DBSCAN (eps=0.5) ?",
+        options: [
+          "Le taux de défauts y est beaucoup plus élevé (~38 % dans le bruit vs ~6 % hors bruit)",
+          "Il n'y a aucun défaut dans le bruit, il faut donc les supprimer automatiquement",
+          "DBSCAN retrouve parfaitement les 4 régimes en 4 clusters équilibrés",
+          "Tous les points de bruit viennent uniquement de M-01"
+        ],
+        correct: 0,
+        exp: "Le bruit DBSCAN isole des relevés atypiques souvent associés à des défauts transitoires (à examiner, jamais supprimer aveuglément)."
+      },
+      {
+        cat: "Comparaison",
+        q: "Parmi K-means, CAH et DBSCAN, lequel ne nécessite PAS de fixer le nombre de clusters k à l'avance (ni de couper un arbre) ?",
+        options: [
+          "DBSCAN",
+          "K-means",
+          "CAH",
+          "K-medoids"
+        ],
+        correct: 0,
+        exp: "DBSCAN détermine le nombre de groupes automatiquement selon ε et min_samples."
+      },
+      {
+        cat: "Métriques internes",
+        q: "Quelle formule correspond à l'indice de Davies-Bouldin (DB) ?",
+        options: [
+          "La moyenne sur chaque cluster du pire rapport (S_k + S_l) / M_kl (dispersion intra / distance entre centroïdes)",
+          "Le rapport (b(i) - a(i)) / max(a(i), b(i))",
+          "Le rapport ajusté inertie inter / inertie intra : ((n - K) B) / ((K - 1) W)",
+          "La somme des carrés des écarts aux centroïdes"
+        ],
+        correct: 0,
+        exp: "DB = (1/K) Σ max_{l≠k} (S_k + S_l)/M_kl : petit S_k (compact) et grand M_kl (éloigné) donnent un DB faible (à minimiser)."
+      },
+      {
+        cat: "Métriques internes",
+        q: "Que mesure le score de Calinski-Harabasz (CH) ?",
+        options: [
+          "Le rapport entre l'inertie inter-clusters B et l'inertie intra-clusters W, pondéré par (n - K) / (K - 1)",
+          "La corrélation entre deux partitions externes",
+          "La proportion de points dans la classe majoritaire",
+          "La distance moyenne au 5e plus proche voisin"
+        ],
+        correct: 0,
+        exp: "CH = ((n - K) * B) / ((K - 1) * Σ W_k) : plus B est grand et W petit, plus CH est élevé (à maximiser)."
+      },
+      {
+        cat: "Métriques internes",
+        q: "Sur l'atelier connecté (Séance 4), les 3 métriques internes (Silhouette, DB, CH) préfèrent k = 2, mais on retient souvent k = 4. Pourquoi ?",
+        options: [
+          "k = 4 répond au besoin métier en isolant un régime sévère à ~30 % de défauts ; les métriques éclairent, le métier arbitre",
+          "Parce que Davies-Bouldin interdit k = 2",
+          "Parce que Calinski-Harabasz doit toujours être minimisé",
+          "Parce que k = 2 donne une silhouette négative"
+        ],
+        correct: 0,
+        exp: "k = 2 ne sépare que machines légères vs chargées ; k = 4 isole un régime critique utile à la maintenance."
+      },
+      {
+        cat: "Profilage",
+        q: "Comment calcule-t-on l'« écart au global (%) » d'une variable dans un cluster pour une fiche segment ?",
+        options: [
+          "100 × (moyenne_cluster - moyenne_globale) / moyenne_globale",
+          "100 × (moyenne_globale / moyenne_cluster)",
+          "moyenne_cluster - écart_type_global",
+          "silhouette_cluster × 100"
+        ],
+        correct: 0,
+        exp: "C'est l'écart relatif en % par rapport à la moyenne globale de tout l'atelier (dans les unités d'origine)."
+      },
+      {
+        cat: "Profilage",
+        q: "Dans une fiche segment machine, quelle formulation de nom et de recommandation respecte les bonnes pratiques du cours ?",
+        options: [
+          "Nom prudent (« Régime sévère ») + limite (corrélation ≠ causalité) + action testable (contrôler roulement M-06 sous 48h et comparer vibrations avant/après)",
+          "Nom causal (« Machines cassées par l'équipe de nuit ») + suppression des données",
+          "Numéro brut (« Cluster 2 ») sans unités d'origine",
+          "Remplacement des médianes par les valeurs standardisées z-score"
+        ],
+        correct: 0,
+        exp: "Une bonne fiche segment revient aux unités d'origine, évite de conclure à la causalité et propose une action mesurable."
+      },
+      {
+        cat: "Stabilité",
+        q: "Comment teste-t-on la stabilité par ré-échantillonnage d'un clustering ?",
+        options: [
+          "On tire 80 % des données sans remise, on ré-ajuste le clustering, et on compare via l'ARI à la partition de référence restreinte aux mêmes points (ref[idx])",
+          "On supprime les variables qui ont la plus petite variance",
+          "On calcule la pureté sur des étiquettes aléatoires",
+          "On augmente eps jusqu'à obtenir 0 % de bruit"
+        ],
+        correct: 0,
+        exp: "On vérifie que les clusters ne dépendent pas d'une poignée de points ni de la graine aléatoire (seuil indicatif ARI ≥ 0,8)."
+      },
+      {
+        cat: "Stabilité",
+        q: "Quel seuil indicatif d'ARI entre graines ou sous-échantillons appelle à la prudence (instabilité) ?",
+        options: [
+          "Un ARI qui chute nettement sous 0,8",
+          "Un ARI supérieur à 0,95",
+          "Un ARI égal à 1,0",
+          "Un ARI de 0,98"
+        ],
+        correct: 0,
+        exp: "Sur l'atelier (k=4), l'ARI est ~0,98 (graines) et ~0,96 (sous-échantillons) ; en dessous de 0,8, la partition est instable."
+      },
+      {
+        cat: "Métriques externes",
+        q: "Quel piège rend la métrique « pureté » trompeuse si on l'utilise seule pour choisir k ?",
+        options: [
+          "Elle favorise mécaniquement un grand nombre de petits clusters (pour k = n, pureté = 1)",
+          "Elle est toujours négative quand les clusters sont bons",
+          "Elle ne dépend pas du tout des étiquettes de référence y",
+          "Elle diminue quand k augmente"
+        ],
+        correct: 0,
+        exp: "Plus il y a de clusters, plus il est facile d'avoir des clusters purs (1 point par cluster = pureté 1)."
+      },
+      {
+        cat: "Métriques externes",
+        q: "Pourquoi l'ARI (Adjusted Rand Index) est-il préférable au RI (Rand Index brut) ?",
+        options: [
+          "L'ARI corrige l'accord dû au hasard (~0 pour un hasard, 1 pour identique, peut être négatif) et est invariant par permutation des numéros",
+          "Le RI ne fonctionne que pour k = 2",
+          "L'ARI n'a pas besoin d'étiquettes de référence",
+          "L'ARI vaut toujours entre 0,5 et 1"
+        ],
+        correct: 0,
+        exp: "Le RI brut peut rester élevé (ex. 0,6) même sur une partition médiocre ; l'ARI (ex. 0,17) corrige l'effet du hasard."
+      },
+      {
+        cat: "Métriques externes",
+        q: "Dans scikit-learn, pourquoi préférer AMI (adjusted_mutual_info_score) à NMI (normalized_mutual_info_score) ?",
+        options: [
+          "L'AMI corrige l'accord attendu par hasard, ce qui est indispensable pour comparer des partitions de tailles/k différents",
+          "Le NMI ne peut pas dépasser 0,5",
+          "L'AMI ne nécessite pas de table de contingence",
+          "Le NMI est uniquement pour le clustering hiérarchique"
+        ],
+        correct: 0,
+        exp: "Comme l'ARI pour le RI, l'AMI corrige le biais de hasard du NMI lorsque le nombre de clusters varie."
+      },
+      {
+        cat: "Métriques externes",
+        q: "Que signifie la vigilance « data leakage » avec la colonne regime_reference dans le TP4 ?",
+        options: [
+          "regime_reference sert uniquement à évaluer les clusters a posteriori, jamais à entraîner le modèle de clustering",
+          "Il faut inclure regime_reference dans StandardScaler avant KMeans",
+          "Il faut imputer les valeurs manquantes avec regime_reference",
+          "Il faut supprimer tous les clusters qui contiennent plusieurs régimes"
+        ],
+        correct: 0,
+        exp: "En apprentissage non supervisé, les étiquettes connues servent uniquement à l'évaluation externe, jamais à l'apprentissage."
+      }
+    ];
+
+    // --- Générateurs dynamiques Séances 5 + 6 ---
+    function generateDynamicQuestionsS56() {
+      const dyn = [];
+
+      // 1. Variance expliquée ACP normée
+      {
+        const p = 5;
+        const l1 = randInt(25, 30) / 10; // ex 2.5 - 3.0
+        const l2 = randInt(10, 15) / 10; // ex 1.0 - 1.5
+        const ratio = Math.round(((l1 + l2) / p) * 100);
+        dyn.push({
+          cat: "ACP (Calcul)",
+          q: `En ACP normée (variables standardisées) sur p = ${p} variables, les deux premières valeurs propres valent λ₁ = ${l1} et λ₂ = ${l2}. Quel pourcentage de variance expliquée cumulée représentent ces 2 axes ?`,
+          options: [
+            `${ratio} %`,
+            `${Math.round((l1 / p) * 100)} %`,
+            `${Math.round(((l1 + l2) / 10) * 100)} %`,
+            `${Math.min(99, ratio + 15)} %`
+          ],
+          correct: 0,
+          exp: `En ACP normée, la somme des valeurs propres vaut p = ${p}. Donc (${l1} + ${l2}) / ${p} = ${((l1 + l2) / p).toFixed(2)} = ${ratio} %.`
+        });
+      }
+
+      // 2. Z-score classique
+      {
+        const mu = randInt(60, 80);
+        const sigma = randInt(2, 5);
+        const k = randInt(3, 4);
+        const x = mu + k * sigma;
+        dyn.push({
+          cat: "Z-score (Calcul)",
+          q: `Sur une variable de moyenne μ = ${mu} et d'écart-type σ = ${sigma}, que vaut le z-score d'un relevé x = ${x} ? Est-il détecté par la règle |z| > 3 ?`,
+          options: [
+            `z = ${k} → Oui, anomalie détectée`,
+            `z = ${k * sigma} → Oui, anomalie détectée`,
+            `z = ${k - 1} → Non, normal`,
+            `z = -${k} → Oui, anomalie détectée`
+          ],
+          correct: 0,
+          exp: `z = (x - μ) / σ = (${x} - ${mu}) / ${sigma} = ${k}. Comme |${k}| ≥ 3 (ici ${k} > 3 si k=4, ou attention si k=3 : prenons |z|=${k}).`
+        });
+        if (k === 3) {
+          // Ensure strictly > 3 for unambiguous detection
+          dyn[dyn.length - 1].q = `Sur une variable de moyenne μ = ${mu} et d'écart-type σ = ${sigma}, que vaut le z-score d'un relevé x = ${mu + 4 * sigma} ? Est-il détecté par la règle |z| > 3 ?`;
+          dyn[dyn.length - 1].options = [
+            `z = 4 → Oui, anomalie détectée`,
+            `z = ${4 * sigma} → Oui, anomalie détectée`,
+            `z = 2 → Non, normal`,
+            `z = -4 → Oui, anomalie détectée`
+          ];
+          dyn[dyn.length - 1].exp = `z = (${mu + 4 * sigma} - ${mu}) / ${sigma} = 4. Comme |4| > 3, c'est une anomalie.`;
+        }
+      }
+
+      // 3. Règle de Tukey (IQR)
+      {
+        const q1 = randInt(40, 50);
+        const iqr = randInt(4, 10) * 2; // pair
+        const q3 = q1 + iqr;
+        const sup = q3 + 1.5 * iqr;
+        const inf = q1 - 1.5 * iqr;
+        dyn.push({
+          cat: "Tukey / IQR (Calcul)",
+          q: `On donne Q₁ = ${q1} et Q₃ = ${q3}. Selon la règle de Tukey (k = 1,5), quelle est la clôture haute B_sup ?`,
+          options: [
+            `${sup}`,
+            `${q3 + iqr}`,
+            `${inf}`,
+            `${q3 + 3 * iqr}`
+          ],
+          correct: 0,
+          exp: `IQR = Q₃ - Q₁ = ${iqr}. Clôture haute = Q₃ + 1,5 × IQR = ${q3} + ${1.5 * iqr} = ${sup}.`
+        });
+      }
+
+      // 4. Précision et Rappel
+      {
+        const vp = 6, fp = 4, fn = 2;
+        dyn.push({
+          cat: "Évaluation (Calcul)",
+          q: `Un détecteur d'anomalies obtient VP = ${vp}, FP = ${fp}, FN = ${fn}. Que valent sa précision et son rappel ?`,
+          options: [
+            `Précision = 0,60 et Rappel = 0,75`,
+            `Précision = 0,75 et Rappel = 0,60`,
+            `Précision = 0,60 et Rappel = 0,50`,
+            `Précision = 0,40 et Rappel = 0,25`
+          ],
+          correct: 0,
+          exp: `Précision = VP / (VP + FP) = ${vp} / (${vp} + ${fp}) = 0,60. Rappel = VP / (VP + FN) = ${vp} / (${vp} + ${fn}) = 0,75.`
+        });
+      }
+
+      // 5. Coût métier C = c_FP * FP + c_FN * FN
+      {
+        const fp = randInt(2, 5) * 10;
+        const fn = randInt(1, 3) * 10;
+        const cost = 300 * fp + 1500 * fn;
+        dyn.push({
+          cat: "Coût métier (Calcul)",
+          q: `Avec un coût de fausse alerte c_FP = 300 € et un coût de panne ratée c_FN = 1 500 €, quel est le coût total pour FP = ${fp} et FN = ${fn} ?`,
+          options: [
+            `${cost.toLocaleString("fr-FR")} €`,
+            `${(1500 * fp + 300 * fn).toLocaleString("fr-FR")} €`,
+            `${(300 * fp).toLocaleString("fr-FR")} €`,
+            `${(1500 * fn).toLocaleString("fr-FR")} €`
+          ],
+          correct: 0,
+          exp: `C = 300 × ${fp} + 1 500 × ${fn} = ${300 * fp} + ${1500 * fn} = ${cost} €.`
+        });
+      }
+
+      return dyn;
+    }
+
+    // --- Banque Séances 5 + 6 : Réduction de dimensions & Détection d'anomalies ---
+    const staticBankS56 = [
+      {
+        cat: "Fléau de la dimension",
+        q: "Dans l'expérience de l'orange en dimension d = 100 (peau d'épaisseur 5 % du rayon), quelle proportion du volume se trouve dans la peau ?",
+        options: [
+          "99,4 % (presque tous les points sont en périphérie et quasi équidistants)",
+          "5 % (la même proportion qu'en 1D)",
+          "14,3 %",
+          "50 %"
+        ],
+        correct: 0,
+        exp: "1 - (1 - 0,05)^100 ≈ 0,9941 = 99,4 %. En grande dimension, les distances se concentrent en périphérie."
+      },
+      {
+        cat: "Fléau de la dimension",
+        q: "Quelle conséquence du fléau de la dimension affecte directement K-means, DBSCAN ou LOF quand p augmente ?",
+        options: [
+          "La concentration des distances : la distance au plus proche voisin et au plus éloigné deviennent proches",
+          "Les variables deviennent toutes identiques",
+          "Le nombre d'observations n augmente automatiquement",
+          "La matrice de covariance devient diagonale"
+        ],
+        correct: 0,
+        exp: "Quand p grandit, la distance euclidienne perd son pouvoir discriminant car tous les points semblent presque à la même distance."
+      },
+      {
+        cat: "Fléau de la dimension",
+        q: "Pourquoi réduire la dimension n'est-il PAS automatiquement un « nettoyage » sans risque ?",
+        options: [
+          "Supprimer une dimension de faible variance peut supprimer un signal prédictif rare (ex. bande haute fréquence d'un roulement usé)",
+          "Parce que l'ACP supprime toujours les variables les plus corrélées",
+          "Parce que la standardisation crée des valeurs manquantes",
+          "Parce que toute réduction augmente le nombre de colonnes"
+        ],
+        correct: 0,
+        exp: "Une forte variance peut venir d'un artefact, et une faible variance peut contenir un signal critique de panne."
+      },
+      {
+        cat: "ACP (Principe)",
+        q: "Quelle est la différence entre une ACP sur données simplement centrées et une ACP sur données standardisées (ACP normée) ?",
+        options: [
+          "Centrée = matrice de covariance (avantage les variables à grande variance) ; standardisée = matrice de corrélations (indispensable si unités hétérogènes)",
+          "Centrée = non linéaire ; standardisée = linéaire",
+          "Centrée = utilise la médiane ; standardisée = utilise le mode",
+          "Il n'y a aucune différence"
+        ],
+        correct: 0,
+        exp: "Sur l'atelier (°C, mm/s, A), les unités sont hétérogènes : il faut standardiser (ACP normée = sur matrice de corrélations)."
+      },
+      {
+        cat: "ACP (Critères de choix)",
+        q: "Que dit la règle de Kaiser pour choisir le nombre d'axes q d'une ACP sur variables standardisées ?",
+        options: [
+          "Retenir les axes dont la valeur propre λ_j > 1",
+          "Retenir les axes dont la valeur propre λ_j < 1",
+          "Retenir toujours exactement q = 2 axes",
+          "Retenir les axes dont la variance expliquée est < 10 %"
+        ],
+        correct: 0,
+        exp: "En ACP normée, chaque variable apporte une variance de 1 : un axe avec λ > 1 explique plus qu'une variable isolée."
+      },
+      {
+        cat: "ACP (Cercle des corrélations)",
+        q: "Sur un cercle des corrélations (plan PC1-PC2), une variable a une flèche très courte, proche de l'origine. Que conclure ?",
+        options: [
+          "Elle est mal représentée sur ce plan : on ne peut rien conclure sur elle à partir de cette figure",
+          "Elle est fortement corrélée positivement à PC1 et PC2",
+          "Elle est constante et égale à 0",
+          "Elle est la cause principale des pannes"
+        ],
+        correct: 0,
+        exp: "Flèche courte = faible cos² sur ce plan (l'information de cette variable est peut-être sur PC3 ou PC4)."
+      },
+      {
+        cat: "ACP (Cercle des corrélations)",
+        q: "Sur un cercle des corrélations, deux flèches longues forment un angle d'environ 180° (opposées). Que signifient-elles ?",
+        options: [
+          "Elles sont fortement corrélées négativement (quand l'une monte, l'autre baisse)",
+          "Elles sont non corrélées (indépendantes)",
+          "Elles sont mal représentées",
+          "Elles sont identiques"
+        ],
+        correct: 0,
+        exp: "Aigu (0°) = corrélation positive ; droit (90°) = non corrélées ; opposé (180°) = corrélation négative (ex. charge vs cadence)."
+      },
+      {
+        cat: "ACP (Atelier connecté)",
+        q: "Sur l'atelier connecté (9 variables), quel résultat obtient-on avec l'ACP ?",
+        options: [
+          "PC1 (73,7 %) + PC2 (14,8 %) = 88,5 % ; Kaiser retient 2 axes et le seuil 90 % retient 3 axes",
+          "PC1 explique 20 % et il faut 8 axes pour atteindre 90 %",
+          "Les 3 régimes (nominal, charge élevée, usure) sont totalement séparés sans aucun recouvrement",
+          "L'ACP est impossible car il y a 9 variables"
+        ],
+        correct: 0,
+        exp: "PC1 = 73,7 %, PC2 = 14,8 % (λ₁≈6,6, λ₂≈1,3, λ₃≈0,3). Kaiser → 2 axes ; 90 % → 3 axes."
+      },
+      {
+        cat: "ACP (Signes des axes)",
+        q: "Pourquoi l'indice du TP5 précise-t-il que « les signes des axes d'une ACP sont arbitraires » ?",
+        options: [
+          "Si v_j est vecteur propre, -v_j l'est aussi : il faut interpréter les oppositions de signes entre variables, pas le signe absolu d'un axe",
+          "Parce que les valeurs propres peuvent être négatives",
+          "Parce que StandardScaler inverse les signes aléatoirement",
+          "Parce que l'ACP utilise un tirage aléatoire comme t-SNE"
+        ],
+        correct: 0,
+        exp: "Un axe peut être retourné (+ devient -) d'une machine à l'autre sans changer le sens physique."
+      },
+      {
+        cat: "t-SNE",
+        q: "Pourquoi t-SNE utilise-t-il un noyau t de Student (à queues lourdes) dans l'espace réduit ?",
+        options: [
+          "Pour éviter l'effet d'entassement (crowding) des points au centre de la projection 2D",
+          "Pour préserver exactement toutes les distances globales entre clusters éloignés",
+          "Pour pouvoir projeter de nouveaux points via .transform()",
+          "Pour accélérer l'ACP"
+        ],
+        correct: 0,
+        exp: "La loi de Student laisse plus de place aux distances moyennes/grandes en 2D, évitant que tout s'entasse au centre."
+      },
+      {
+        cat: "t-SNE",
+        q: "Quel indicateur mesure la qualité de préservation des voisinages locaux d'une projection (ex. 0,98 pour t-SNE vs 0,94 pour l'ACP sur l'atelier) ?",
+        options: [
+          "trustworthiness(X_std, X_proj, n_neighbors=10)",
+          "kl_divergence_",
+          "explained_variance_ratio_",
+          "davies_bouldin_score"
+        ],
+        correct: 0,
+        exp: "trustworthiness (entre 0 et 1) vérifie si les k plus proches voisins en 2D étaient déjà voisins dans l'espace d'origine."
+      },
+      {
+        cat: "t-SNE vs ACP",
+        q: "Sur l'atelier connecté, la corrélation entre distances 9D et 2D vaut r = 0,99 pour l'ACP contre r = 0,74 pour t-SNE. Que faut-il en retenir ?",
+        options: [
+          "Sur t-SNE, les distances entre amas éloignés ne sont pas fiables et les axes n'ont pas de sens propre",
+          "t-SNE est inutilisable pour repérer les voisins locaux",
+          "Il faut absolument lancer K-means sur les coordonnées t-SNE plutôt que sur l'ACP",
+          "L'ACP déforme plus les distances globales que t-SNE"
+        ],
+        correct: 0,
+        exp: "t-SNE excelle en local (trustworthiness 0,98) mais déforme les distances globales : on ne clusterise pas aveuglément sur t-SNE."
+      },
+      {
+        cat: "t-SNE vs UMAP",
+        q: "Quel avantage pratique UMAP possède-t-il par rapport à t-SNE dans scikit-learn / umap-learn ?",
+        options: [
+          "UMAP permet de projeter de nouveaux relevés avec .transform(), contrairement à t-SNE",
+          "UMAP est une méthode purement linéaire",
+          "UMAP ne possède aucun hyperparamètre",
+          "UMAP fait partie de la bibliothèque standard Python sans installation"
+        ],
+        correct: 0,
+        exp: "TSNE de sklearn n'a pas de .transform() ; UMAP (umap-learn) possède .transform() et les paramètres n_neighbors et min_dist."
+      },
+      {
+        cat: "UMAP",
+        q: "Dans UMAP, que contrôle le paramètre min_dist ?",
+        options: [
+          "La distance minimale effective entre points projetés (petit = amas serrés, grand = points dispersés)",
+          "Le nombre de voisins dans le graphe initial",
+          "Le pourcentage de variance expliquée",
+          "La proportion d'anomalies attendues"
+        ],
+        correct: 0,
+        exp: "n_neighbors gère le compromis local/global dans l'espace de départ ; min_dist gère le tassement des points en sortie."
+      },
+      {
+        cat: "Pipeline ACP + Clustering",
+        q: "Dans un pipeline make_pipeline(StandardScaler(), PCA(n_components=0.90)) suivi de KMeans, où doit-on ajuster (fit) le scaler et l'ACP en validation ?",
+        options: [
+          "Uniquement sur les données d'entraînement, pour éviter la fuite de données (data leakage)",
+          "Sur l'ensemble complet (train + test) avant de découper",
+          "Uniquement sur le jeu de test",
+          "Uniquement sur regime_reference"
+        ],
+        correct: 0,
+        exp: "Toujours fit sur le train, puis transform sur le test."
+      },
+      {
+        cat: "Pipeline ACP + Clustering",
+        q: "Sur l'atelier connecté, en passant de 9 variables brutes standardisées à 3 composantes ACP (90 % variance), la silhouette de K-means passe de 0,34 à 0,42 et l'ARI reste à 0,48. Que conclure ?",
+        options: [
+          "L'ACP a débruité l'espace sans perdre de signal utile pour les régimes (mais on compare les silhouettes entre espaces différents avec prudence)",
+          "L'ACP a détruit la séparation entre régimes",
+          "La silhouette est toujours plus grande quand l'ARI baisse",
+          "Il fallait garder 1 seule composante"
+        ],
+        correct: 0,
+        exp: "Même accord avec regime_reference (ARI 0,48) et clusters plus compacts après suppression des dimensions redondantes/bruitées."
+      },
+      {
+        cat: "Anomalies (Définitions)",
+        q: "Un courant de 18 A est normal en charge élevée à pleine cadence, mais suspect au ralenti. De quel type d'anomalie s'agit-il ?",
+        options: [
+          "Anomalie contextuelle",
+          "Anomalie ponctuelle",
+          "Anomalie collective",
+          "Bruit de quantification"
+        ],
+        correct: 0,
+        exp: "Elle n'est anormale qu'au regard du contexte (régime, cadence, machine). C'est pourquoi il faut inclure le contexte ou modéliser par machine."
+      },
+      {
+        cat: "Anomalies (Définitions)",
+        q: "Chaque relevé pris isolément reste dans les seuils normaux, mais une suite de micro-arrêts rapprochés ou une dérive lente forme un motif anormal. De quel type s'agit-il ?",
+        options: [
+          "Anomalie collective",
+          "Anomalie ponctuelle",
+          "Outlier univarié",
+          "Nouveauté binaire"
+        ],
+        correct: 0,
+        exp: "Anomalie collective = la séquence ou le groupe est anormal même si chaque point isolé semble acceptable."
+      },
+      {
+        cat: "Outlier vs Novelty",
+        q: "Quelle est la différence entre détection d'outliers (outlier detection) et détection de nouveauté (novelty detection) ?",
+        options: [
+          "Outlier : le jeu d'entraînement peut contenir des anomalies (fit_predict) ; Novelty : on entraîne sur des données supposées normales puis on teste le flux (fit puis predict)",
+          "Outlier utilise Z-score ; Novelty utilise uniquement l'ACP",
+          "Novelty nécessite toujours des étiquettes de pannes",
+          "Il n'y a aucune différence"
+        ],
+        correct: 0,
+        exp: "Avec LOF par exemple, il faut passer novelty=True pour pouvoir appeler .predict() sur de nouvelles données."
+      },
+      {
+        cat: "Z-score robuste",
+        q: "Dans le z-score robuste z_rob = (x - m) / (1,4826 × MAD), à quoi sert le facteur 1,4826 et quel est le piège si MAD = 0 ?",
+        options: [
+          "1,4826 rend la MAD comparable à σ sous loi normale ; si MAD = 0 (valeurs identiques), il y a division par zéro à traiter à part",
+          "1,4826 est le seuil d'alerte universel ; si MAD = 0 le score vaut 1",
+          "1,4826 sert à standardiser les variables catégorielles",
+          "Il remplace la médiane par la moyenne"
+        ],
+        correct: 0,
+        exp: "La médiane et la MAD résistent aux outliers, mais si >50 % des valeurs sont identiques, MAD = 0."
+      },
+      {
+        cat: "Isolation Forest",
+        q: "Pourquoi un point anormal a-t-il un chemin moyen E[h(x)] COURT dans une Isolation Forest ?",
+        options: [
+          "Parce qu'étant rare et différent, quelques coupures aléatoires suffisent pour l'isoler tout seul près de la racine",
+          "Parce qu'il se trouve au centre du nuage dense",
+          "Parce que les arbres sont entraînés de façon supervisée sur defaut",
+          "Parce qu'il a un z-score égal à 0"
+        ],
+        correct: 0,
+        exp: "Un point normal au cœur d'un paquet dense demande beaucoup de coupures pour être isolé (chemin long) ; un point isolé est coupé très tôt (chemin court)."
+      },
+      {
+        cat: "Isolation Forest (Code)",
+        q: "Dans scikit-learn, comment se comporte IsolationForest().score_samples(X) et predict(X) ?",
+        options: [
+          "score_samples est d'autant plus NÉGATIF que le point est anormal (on prend souvent -score_samples) ; predict renvoie -1 pour anomalie et +1 pour normal",
+          "score_samples est plus grand pour les anomalies ; predict renvoie 1 pour anomalie et 0 pour normal",
+          "predict renvoie -1 pour normal et 0 pour anomalie",
+          "score_samples renvoie directement une probabilité calibrée entre 0 et 1"
+        ],
+        correct: 0,
+        exp: "Dans sklearn, plus score_samples est bas (négatif), plus c'est anormal ; et -1 = anomalie, +1 = normal."
+      },
+      {
+        cat: "LOF (Atelier connecté)",
+        q: "Sur l'atelier connecté (TP6 / Séance 6), pourquoi LOF obtient-il des performances très faibles (Précision 0,17, Rappel 0,13) comparé à Isolation Forest (0,60 / 0,49) ?",
+        options: [
+          "Parce que les relevés défectueux forment des régions entières de l'espace (denses entre eux), et non des points isolés dans une zone dense",
+          "Parce que LOF ne fonctionne qu'en 1 dimension",
+          "Parce que LOF ignore la distance euclidienne",
+          "Parce que LOF nécessite 100 % d'anomalies dans les données"
+        ],
+        correct: 0,
+        exp: "LOF compare la densité locale aux k voisins : si tout un paquet de pannes est groupé, sa densité locale semble normale !"
+      },
+      {
+        cat: "One-Class SVM",
+        q: "Dans sklearn.svm.OneClassSVM(nu=0.08, gamma='scale'), que contrôle le paramètre nu ?",
+        options: [
+          "Une borne approximative sur la proportion d'erreurs d'entraînement (anomalies tolérées) et de vecteurs supports",
+          "Le nombre d'arbres dans la forêt",
+          "Le nombre de voisins k de LOF",
+          "Le nombre de composantes principales de l'ACP"
+        ],
+        correct: 0,
+        exp: "Un nu trop grand génère trop d'alertes ; un gamma numérique trop grand crée des frontières très tortueuses (surapprentissage)."
+      },
+      {
+        cat: "Contexte machine",
+        q: "Quand on injecte une panne sur M-02 (vibration qui monte à ~4 mm/s, normale pour M-06), pourquoi un Isolation Forest entraîné sur TOUTES les machines ne détecte-t-il que 1/20 contre 15/20 pour un modèle propre à M-02 ?",
+        options: [
+          "Parce que le modèle global confond la panne de M-02 avec le comportement normal de M-06 (plus bruyante)",
+          "Parce que M-02 a trop peu de données pour Isolation Forest",
+          "Parce que StandardScaler supprime la machine M-02",
+          "Parce que Isolation Forest ne fonctionne pas sur la vibration"
+        ],
+        correct: 0,
+        exp: "C'est l'effet du contexte machine : une règle globale confond « machine plus sollicitée » et « machine anormale »."
+      },
+      {
+        cat: "Évaluation (Piège)",
+        q: "Sur l'atelier connecté où 10 % des relevés sont des défauts, pourquoi l'accuracy est-elle une métrique trompeuse ?",
+        options: [
+          "Un modèle inutile qui prédit « normal » partout obtient déjà 90 % d'accuracy",
+          "L'accuracy vaut toujours 0 % sur les anomalies",
+          "L'accuracy ne peut pas être calculée avec des étiquettes binaires",
+          "L'accuracy ignore les vrais positifs"
+        ],
+        correct: 0,
+        exp: "Sur des classes déséquilibrées (10 % de pannes), on regarde Précision, Rappel, F1 et coût métier, jamais l'accuracy brute."
+      },
+      {
+        cat: "Décision & Contrainte",
+        q: "Dans le TP6, même si un seuil minimise le coût théorique C = 300×FP + 1500×FN, quelle contrainte opérationnelle peut empêcher de le retenir ?",
+        options: [
+          "La capacité maximale d'investigation de l'équipe (ex. 150 alertes/jour max)",
+          "Le fait que la silhouette devienne négative",
+          "Le fait que la MAD soit égale à 1",
+          "Le nombre de composantes de l'ACP"
+        ],
+        correct: 0,
+        exp: "On minimise le coût C SOUS contrainte de capacité d'intervention humaine (sinon les alertes sont ignorées)."
+      }
+    ];
+
+    let currentQuestions = [];
+    let seconds = 0;
+    let timerInterval = null;
+    let isSubmitted = false;
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      seconds = 0;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        if (!isSubmitted) {
+          seconds++;
+          updateTimerDisplay();
+        }
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const s = String(seconds % 60).padStart(2, "0");
+      document.getElementById("timer").textContent = `${m}:${s}`;
+    }
+
+    function prepareQuestion(raw) {
+      const correctText = raw.options[raw.correct];
+      const shuffledOpts = shuffle(raw.options);
+      return {
+        cat: raw.cat,
+        q: raw.q,
+        options: shuffledOpts,
+        correctIdx: shuffledOpts.indexOf(correctText),
+        exp: raw.exp
+      };
+    }
+
+    function generateNewQuiz(onlyList = null) {
+      isSubmitted = false;
+      document.getElementById("result-box").classList.remove("visible");
+      document.getElementById("btn-errors").style.display = "none";
+      document.getElementById("btn-submit").disabled = false;
+
+      const mode = document.getElementById("mode-select").value;
+      const subtitles = {
+        s2: "Séance 2 : K-means, Coude, Silhouette, Limites, Variantes & Distances (18 q.)",
+        s34: "Séances 3 + 4 : CAH, DBSCAN, Métriques internes/externes, Profilage & Stabilité (18 q.)",
+        s56: "Séances 5 + 6 : Réduction de dimensions (ACP, t-SNE, UMAP) & Anomalies (IF, LOF, OCSVM) (28 q.)"
+      };
+      document.getElementById("subtitle-text").textContent = subtitles[mode];
+
+      if (onlyList) {
+        currentQuestions = onlyList;
+      } else if (mode === "s2") {
+        const dyn = generateDynamicQuestions();
+        const stat = shuffle(staticBank).slice(0, 18 - dyn.length);
+        currentQuestions = shuffle([...dyn, ...stat]).map(prepareQuestion);
+      } else if (mode === "s34") {
+        const dyn = generateDynamicQuestionsS34();
+        const stat = shuffle(staticBankS34).slice(0, 18 - dyn.length);
+        currentQuestions = shuffle([...dyn, ...stat]).map(prepareQuestion);
+      } else {
+        const dyn = generateDynamicQuestionsS56(); // 5 calculs dynamiques
+        const stat = shuffle(staticBankS56).slice(0, 28 - dyn.length); // 23 questions -> total 28
+        currentQuestions = shuffle([...dyn, ...stat]).map(prepareQuestion);
+      }
+
+      renderQuiz();
+      startTimer();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById("quiz-container");
+      container.innerHTML = "";
+      document.getElementById("answered-count").textContent = "0";
+      document.getElementById("total-count").textContent = currentQuestions.length;
+
+      currentQuestions.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "question-card";
+        card.id = `q-card-${idx}`;
+
+        const letters = ["A", "B", "C", "D"];
+        const optsHtml = item.options.map((opt, oIdx) => `
+          <label class="option-label" id="opt-${idx}-${oIdx}">
+            <input type="radio" name="q-${idx}" value="${oIdx}" onchange="updateAnsweredCount()" />
+            <span><strong>${letters[oIdx]}.</strong> ${opt}</span>
+          </label>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="q-header">
+            <span class="q-num">Question ${idx + 1} / ${currentQuestions.length}</span>
+            <span class="q-cat">${item.cat}</span>
+          </div>
+          <p class="q-text">${item.q}</p>
+          <div class="options">${optsHtml}</div>
+          <div class="explanation" id="exp-${idx}"><strong>Explication :</strong> ${item.exp}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function updateAnsweredCount() {
+      let count = 0;
+      for (let i = 0; i < currentQuestions.length; i++) {
+        if (document.querySelector(`input[name="q-${i}"]:checked`)) count++;
+      }
+      document.getElementById("answered-count").textContent = count;
+    }
+
+    function submitQuiz() {
+      isSubmitted = true;
+      clearInterval(timerInterval);
+      let score = 0;
+      let goodCount = 0;
+      let badCount = 0;
+      let blankCount = 0;
+      const wrongItems = [];
+
+      currentQuestions.forEach((item, idx) => {
+        const checked = document.querySelector(`input[name="q-${idx}"]:checked`);
+        const chosen = checked ? parseInt(checked.value, 10) : -1;
+        const card = document.getElementById(`q-card-${idx}`);
+        const exp = document.getElementById(`exp-${idx}`);
+        exp.classList.add("visible");
+
+        // Disable inputs
+        document.querySelectorAll(`input[name="q-${idx}"]`).forEach(inp => inp.disabled = true);
+
+        const rightLabel = document.getElementById(`opt-${idx}-${item.correctIdx}`);
+        rightLabel.classList.add("opt-right");
+
+        if (chosen === item.correctIdx) {
+          score += 1;
+          goodCount++;
+          card.classList.add("correct");
+        } else if (chosen === -1) {
+          blankCount++;
+          card.classList.add("wrong");
+          wrongItems.push({
+            cat: item.cat,
+            q: item.q,
+            options: item.options,
+            correct: item.correctIdx,
+            exp: item.exp
+          });
+        } else {
+          score -= 0.5;
+          badCount++;
+          card.classList.add("wrong");
+          document.getElementById(`opt-${idx}-${chosen}`).classList.add("opt-wrong");
+          wrongItems.push({
+            cat: item.cat,
+            q: item.q,
+            options: item.options,
+            correct: item.correctIdx,
+            exp: item.exp
+          });
+        }
+      });
+
+      const total = currentQuestions.length;
+      const clampedScore = Math.max(0, score);
+      const note20 = ((clampedScore / total) * 20).toFixed(1);
+      document.getElementById("score-text").textContent = `Score (+1 / -0,5) : ${score} / ${total} (${note20} / 20)`;
+      document.getElementById("score-detail").textContent =
+        `${goodCount} bonne(s) (+${goodCount}), ${badCount} fausse(s) (-${(badCount * 0.5).toFixed(1)}), ${blankCount} non cochée(s) (0). ` +
+        (wrongItems.length === 0 ? "Parfait !" : "Clique sur « Réviser mes erreurs » pour retravailler uniquement ce qui a bloqué.");
+      document.getElementById("result-box").classList.add("visible");
+      document.getElementById("btn-submit").disabled = true;
+
+      if (wrongItems.length > 0) {
+        const errBtn = document.getElementById("btn-errors");
+        errBtn.style.display = "inline-block";
+        errBtn.onclick = () => generateNewQuiz(wrongItems.map(prepareQuestion));
+      }
+
+      document.getElementById("result-box").scrollIntoView({ behavior: "smooth" });
+    }
+
+    document.getElementById("btn-new").addEventListener("click", () => generateNewQuiz());
+    document.getElementById("mode-select").addEventListener("change", () => generateNewQuiz());
+    document.getElementById("btn-submit").addEventListener("click", submitQuiz);
+
+    // Lancement initial
+    generateNewQuiz();
+  </script>
+</body>
+</html>
