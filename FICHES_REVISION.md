@@ -48,3 +48,22 @@
   - **LOF** : échoue sur l'atelier (`0,17 / 0,13`) car les pannes forment des régions entières denses entre elles.
   - **One-Class SVM** : `kernel='rbf'`, `nu`, `gamma`.
   - **Évaluation** : accuracy trompeuse (90 % si 10 % défauts) $\to$ Précision, Rappel, $F_1$, Coût $C = c_{FP}\cdot FP + c_{FN}\cdot FN$ sous contrainte de capacité.
+
+---
+
+## Séance 7 : Associations & Recommandations
+- **Transaction $T_i$** : relevé/ticket ; **Règle** $X \Rightarrow Y$ ($X \cap Y = \emptyset$). **Co-occurrence $\neq$ causalité**.
+- **Support** : $\text{supp}(X) = \frac{|\{T : X \subseteq T\}|}{N}$
+- **Confiance** : $\text{conf}(X \Rightarrow Y) = \frac{\text{supp}(X \cup Y)}{\text{supp}(X)}$ (piège : flatte les items $Y$ déjà fréquents).
+- **Lift** : $\text{lift}(X \Rightarrow Y) = \frac{\text{conf}(X \Rightarrow Y)}{\text{supp}(Y)} = \frac{\text{supp}(X \cup Y)}{\text{supp}(X)\cdot\text{supp}(Y)}$ ($>1$ associés, $=1$ indépendants, $<1$ s'excluent).
+- **Apriori vs FP-Growth** : anti-monotonie du support ; Apriori génère des candidats niveau par niveau, FP-Growth compresse en FP-tree (plus rapide). **Mêmes itemsets fréquents !**
+- **Atelier connecté** : `alarme_temperature ⇒ defaut` a un lift global de `2,7` mais seulement `1,4` sur `M-06` (recalculer par machine !).
+- **Recommandeur** : *Content-based* (attributs) vs *Collaboratif item-based* (cosinus sur matrice tickets × pièces).
+  - **3 pièges** : **Sparsité** (23 % dans l'atelier), **Cold start** (pièce neuve = similarité nulle), **Biais de popularité** (`graisse` dans 51/112 tickets).
+
+---
+
+## Séance 8 : Projet fil rouge & Soutenance (Jeudi 17 déc.)
+- **Pondération cours** : 30 % évaluations sur table + 70 % projet fil rouge & soutenance.
+- **Livrables** : Notebook reproductible (`seed = 42`), 2–3 visuels lisibles, fiche des segments/anomalies, **oral 10 min**.
+- **Grille de soutenance** : **Rigueur (30 %)** | **Interprétation (30 %)** | **Communication (20 %)** | **Éthique (20 %)**.
