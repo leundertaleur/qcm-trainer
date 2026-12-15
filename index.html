@@ -397,27 +397,26 @@
 
       <!-- Fiches dépliables S1 à S8 -->
       <details class="course-acc" open>
-        <summary>Séance 7 — Associations & Recommandations (QCM mardi 9h) <span>▼</span></summary>
+        <summary>Séance 7 — Associations & Recommandations (Formules + Comment les utiliser) <span>▼</span></summary>
         <div class="course-body">
           <ul>
-            <li><strong>Représentation :</strong> Transaction $T_i$ (relevé de 5 min), base $D$ de taille $N$, itemset $X$, règle $X \Rightarrow Y$ ($X \cap Y = \emptyset$). <strong>Co-occurrence $\neq$ causalité !</strong></li>
-            <li><strong>Formules :</strong>
+            <li><strong>Représentation :</strong> Une transaction <code>T</code> = un relevé (ou un ticket). Une règle <code>X ⇒ Y</code> signifie « quand X est là, Y est souvent là aussi » (<strong>co-occurrence ≠ causalité</strong>).</li>
+            <li><strong>Les 3 formules + comment les utiliser :</strong>
               <ul>
-                <li>$\text{supp}(X) = \frac{|\{T : X \subseteq T\}|}{N}$</li>
-                <li>$\text{conf}(X \Rightarrow Y) = \frac{\text{supp}(X \cup Y)}{\text{supp}(X)} = P(Y \mid X)$ (piège : flatte les items $Y$ déjà très fréquents !)</li>
-                <li>$\text{lift}(X \Rightarrow Y) = \frac{\text{conf}(X \Rightarrow Y)}{\text{supp}(Y)} = \frac{\text{supp}(X \cup Y)}{\text{supp}(X)\cdot\text{supp}(Y)}$ ($>1$ associés, $=1$ indépendants, $<1$ s'excluent)</li>
+                <li><b>Support :</b> <code>supp(X) = (nb de relevés contenant X) / N</code><br>
+                  <i>Exemple :</i> sur 10 relevés, <code>{S,P}</code> apparaît 4 fois → <code>supp({S,P}) = 4 / 10 = 0,40</code>.</li>
+                <li><b>Confiance :</b> <code>conf(X ⇒ Y) = supp(X ∪ Y) / supp(X)</code> (ou directement <code>nb(X et Y) / nb(X)</code>)<br>
+                  <i>Comment l'utiliser :</i> on ne regarde <b>que les relevés qui contiennent X</b>, et on compte quelle fraction contient aussi Y.<br>
+                  <i>Exemple :</i> <code>{S,P}</code> apparaît 4 fois, et <code>{S,P,F}</code> 3 fois → <code>conf = 3 / 4 = 0,75</code>.</li>
+                <li><b>Lift :</b> <code>lift(X ⇒ Y) = conf(X ⇒ Y) / supp(Y)</code><br>
+                  <i>Comment l'utiliser :</i> on divise la confiance par la fréquence normale de Y. Si <code>lift &gt; 1</code> → associés ; si <code>lift = 1</code> → aucun lien (indépendants) ; si <code>lift &lt; 1</code> → s'excluent.<br>
+                  <i>Exemple :</i> <code>conf = 0,75</code> et <code>supp(F) = 0,60</code> → <code>lift = 0,75 / 0,60 = 1,25</code>.</li>
               </ul>
             </li>
-            <li><strong>Apriori vs FP-Growth :</strong> exploitent l'<strong>anti-monotonie du support</strong> (tout sur-ensemble d'un itemset rare est rare). Apriori génère des candidats niveau par niveau ; FP-Growth compresse en <strong>FP-tree</strong> sans générer de candidats (plus rapide). <strong>Résultats identiques !</strong></li>
-            <li><strong>Atelier connecté :</strong> 16 itemsets fréquents à <code>min_support=0.02</code>. Piège du contexte : <code>température ⇒ défaut</code> a un lift global de <strong>2,7</strong> mais seulement <strong>1,4</strong> sur <strong>M-06</strong> (où l'alarme température sonne dans >50 % des relevés).</li>
-            <li><strong>Recommandeur de pièces :</strong> <em>Content-based</em> (attributs, pas besoin d'historique) vs <em>Filtrage collaboratif item-based</em> (similarité cosinus sur matrice tickets × pièces).</li>
-            <li><strong>3 pièges du recommandeur :</strong>
-              <ol>
-                <li><strong>Sparsité :</strong> matrice presque vide (23 % de 1 dans l'atelier).</li>
-                <li><strong>Démarrage à froid (cold start) :</strong> pièce neuve (0 ticket) = similarité nulle, jamais recommandée (pièce rare ex. <code>variateur</code> = 5 tickets).</li>
-                <li><strong>Biais de popularité :</strong> <code>graisse</code> (51/112 tickets) est recommandée partout même sans lien spécifique.</li>
-              </ol>
-            </li>
+            <li><strong>Similarité Cosinus (Recommandeur) :</strong> <code>cos(A, B) = (nb de 1 en commun) / (√(nb de 1 dans A) × √(nb de 1 dans B))</code><br>
+              <i>Exemple :</i> A=(1,1,0,0) et B=(1,0,1,0) → 1 seul « 1 » en commun, 2 « 1 » dans A, 2 « 1 » dans B → <code>1 / (√2 × √2) = 1 / 2 = 0,50</code>.</li>
+            <li><strong>Apriori vs FP-Growth :</strong> même principe d'<b>anti-monotonie</b> (si un itemset est rare, aucun sur-ensemble ne peut être fréquent). FP-Growth utilise un arbre <b>FP-tree</b> (plus rapide), mais donne <b>exactement les mêmes itemsets</b>.</li>
+            <li><strong>3 pièges du recommandeur :</strong> Sparsité (23 % de 1 dans l'atelier), Cold start (pièce neuve = 0 ticket = jamais recommandée), Biais de popularité (<code>graisse</code> dans 51/112 tickets).</li>
           </ul>
         </div>
       </details>
@@ -427,40 +426,49 @@
         <div class="course-body">
           <ul>
             <li><strong>3 paradigmes :</strong> Supervisé (cible connue, ex. régression durée de vie), Non supervisé (sans étiquette, ex. régimes de marche), Renforcement (récompenses/pénalités).</li>
-            <li><strong>Data leakage (fuite de données) :</strong> Ajuster (<code>fit</code>) l'imputeur et le <code>StandardScaler</code> <strong>uniquement sur le train</strong>, puis <code>transform</code> sur le test. Jamais inclure <code>defaut</code> ou <code>alarme_*</code> en entrée si on prédit la panne.</li>
-            <li><strong>Télémétrie temporelle :</strong> Découpage <strong>chronologique</strong> (pas aléatoire, sinon on mélange passé et futur d'une même machine). Si la moyenne du test après standardisation n'est pas nulle $\rightarrow$ possible dérive machine.</li>
-            <li><strong>Robuste aux pics :</strong> Médiane (vs moyenne) et <code>RobustScaler</code> (médiane + IQR). Éviter l'encodage ordinal arbitraire (`M-01=0, M-02=1`) pour calculer des distances.</li>
-            <li><strong>Min-max :</strong> $x' = \frac{x - \min}{\max - \min}$.</li>
+            <li><strong>Data leakage (fuite de données) :</strong> Ajuster (<code>fit</code>) l'imputeur et le <code>StandardScaler</code> <strong>uniquement sur le train</strong>, puis <code>transform</code> sur le test. Ne jamais mettre <code>defaut</code> ou <code>alarme_*</code> en entrée si on prédit la panne.</li>
+            <li><strong>Télémétrie temporelle :</strong> Découpage <strong>chronologique</strong> (pas aléatoire, sinon on mélange passé et futur d'une même machine).</li>
+            <li><strong>Formule Min-Max :</strong> <code>x' = (x - min) / (max - min)</code><br>
+              <i>Exemple :</i> entre 60°C et 100°C, 70°C devient <code>(70 - 60) / (100 - 60) = 10 / 40 = 0,25</code>.</li>
+            <li><strong>Formule Standardisation :</strong> <code>z = (x - μ) / σ</code> (moyenne 0, écart-type 1). Si des pics extrêmes existent, préférer <code>RobustScaler</code> (médiane et IQR).</li>
           </ul>
         </div>
       </details>
 
       <details class="course-acc">
-        <summary>Séances 2, 3 & 4 — Clustering (K-means, CAH, DBSCAN, Métriques, Stabilité) <span>▼</span></summary>
+        <summary>Séances 2, 3 & 4 — Clustering (Formules K-means, CAH, DBSCAN, Silhouette, Pureté) <span>▼</span></summary>
         <div class="course-body">
           <ul>
-            <li><strong>K-means :</strong> minimise inertie intra-classe $J = \sum \sum \|x_i - \mu_j\|^2$ (ne pas oublier les carrés !). $J$ décroît quand $k$ augmente ($J=0$ si $k=n$). Échoue sur lunes/anneaux. <code>K-means++</code> (probabilité $\propto D^2$), <code>K-medoids</code> (point réel, robuste aux outliers).</li>
-            <li><strong>Distances :</strong> Euclidienne ($L_2$, cercle), Manhattan ($L_1$, taxi/losange), Tchebychev ($L_\infty$, roi aux échecs/carré), Minkowski ($p<1$ viole l'inégalité triangulaire), Cosinus (angle), Mahalanobis (covariance/ellipse).</li>
-            <li><strong>CAH :</strong> <code>single</code> (effet de chaîne), <code>complete</code> (max), <code>average</code>, <code>ward</code> (minimise hausse d'inertie). Couper bas = plus de groupes.</li>
-            <li><strong>DBSCAN :</strong> <code>eps</code> (coude k-distance) et <code>min_samples</code>. Cœur, Frontière, Bruit (<code>-1</code>). Silhouette calculée <strong>hors bruit</strong>. En difficulté si densités très différentes.</li>
-            <li><strong>Métriques internes :</strong> Silhouette ($\nearrow$), <strong>Davies-Bouldin ($\searrow$)</strong>, Calinski-Harabasz ($\nearrow$).</li>
-            <li><strong>Métriques externes :</strong> <code>regime_reference</code> uniquement pour évaluer. <strong>ARI</strong> (corrige hasard, invariant par permutation), <strong>AMI</strong> (préférable à NMI), <strong>Pureté</strong> (piège : monte à 1 quand $k=n$).</li>
-            <li><strong>Stabilité :</strong> ARI sur graines, sous-échantillons 80 %, et période (seuil prudence $< 0{,}8$).</li>
+            <li><strong>Distance Euclidienne (K-means) :</strong> <code>d(x, μ) = √((x₁ - μ₁)² + (x₂ - μ₂)²)</code>. Pour comparer qui est le plus proche, on peut comparer <code>d²</code> sans faire la racine !</li>
+            <li><strong>Inertie intra-classe J :</strong> <code>J = Σ (distance au carré de chaque point à son centre)</code>. Toujours <b>mettre au carré</b> avant d'additionner ! <code>J</code> diminue quand <code>k</code> augmente (<code>J = 0</code> si <code>k = n</code>).</li>
+            <li><strong>Silhouette :</strong> <code>s(i) = (b(i) - a(i)) / max(a(i), b(i))</code>, toujours entre <b>-1 et +1</b>.<br>
+              <i>Comment l'utiliser :</i> <code>a(i)</code> = distance à son groupe, <code>b(i)</code> = distance au groupe voisin. Proche de 1 = bien classé ; 0 = frontière ; &lt; 0 = mal classé.</li>
+            <li><strong>CAH :</strong> <code>single</code> (min → effet de chaîne), <code>complete</code> (max → groupes compacts), <code>average</code> (moyenne), <code>ward</code> (minimise hausse d'inertie). Couper bas = plus de groupes.</li>
+            <li><strong>DBSCAN :</strong> <code>|N_ε(p)| ≥ min_samples</code> → <b>Cœur</b> ; sinon à distance ≤ ε d'un cœur → <b>Frontière</b> ; sinon → <b>Bruit (-1)</b>. Silhouette calculée <b>hors bruit</b>.</li>
+            <li><strong>Métriques internes :</strong> Silhouette (↗ max), <strong>Davies-Bouldin (↘ min !)</strong>, Calinski-Harabasz (↗ max).</li>
+            <li><strong>Pureté :</strong> <code>Pureté = (somme des max de chaque cluster) / N</code>. Piège : augmente avec <code>k</code> → préférer <b>ARI</b> ou <b>AMI</b>.</li>
           </ul>
         </div>
       </details>
 
       <details class="course-acc">
-        <summary>Séances 5 & 6 — Réduction de dimensions & Détection d'anomalies <span>▼</span></summary>
+        <summary>Séances 5 & 6 — ACP, Z-score, Tukey IQR, Précision/Rappel & Coût <span>▼</span></summary>
         <div class="course-body">
           <ul>
-            <li><strong>Fléau de la dimension :</strong> concentration des distances ; expérience de l'orange $1 - (1 - 0{,}05)^d$ ($d=100 \to 99{,}4\%$ dans la peau).</li>
-            <li><strong>ACP :</strong> standardisée = matrice de corrélations ($\sum \lambda_j = p$). Kaiser : $\lambda_j > 1$. Cercle des corrélations : flèche courte = mal représentée (ne rien conclure). Atelier : PC1 (73,7 %) + PC2 (14,8 %) = 88,5 %, Kaiser = 2 axes, 90 % = 3 axes.</li>
-            <li><strong>t-SNE vs UMAP :</strong> t-SNE (Student-$t$, minimise KL, `trustworthiness` 0,98, pas de `.transform()`, distances entre amas fausses). UMAP (`n_neighbors`, `min_dist`, possède `.transform()`).</li>
-            <li><strong>Anomalies :</strong> Ponctuelle / Contextuelle / Collective. Outlier (`fit_predict`) vs Novelty (`novelty=True` pour LOF).</li>
-            <li><strong>Univarié :</strong> Z-score $|z|>3$ ; Z-score robuste $\frac{x-m}{1{,}4826 \cdot \text{MAD}}$ (piège $\text{MAD}=0$) ; Tukey $\text{IQR} = Q_3 - Q_1$, clôtures $\pm 1{,}5 \cdot \text{IQR}$.</li>
-            <li><strong>Multivarié :</strong> Isolation Forest (`score_samples` négatif = anormal, `-1`/`+1`), LOF (échoue sur l'atelier 0,17/0,13 car pannes groupées), OCSVM (`nu`, `gamma`). Contexte machine M-02 vs M-06.</li>
-            <li><strong>Évaluation :</strong> Accuracy trompeuse (90 % si 10 % défauts). Coût $C = c_{FP}\cdot FP + c_{FN}\cdot FN$ sous contrainte de capacité.</li>
+            <li><strong>ACP (variables standardisées) :</strong> la somme des valeurs propres vaut le nombre de variables <code>p</code>.<br>
+              <i>Part de variance d'un axe :</i> <code>λ_j / p</code>. <i>Règle de Kaiser :</i> garder les axes avec <code>λ_j &gt; 1</code>.</li>
+            <li><strong>Cercle des corrélations :</strong> flèche courte = mal représentée (ne rien conclure) ; 0° = corrélation + ; 90° = non corrélées ; 180° = corrélation −.</li>
+            <li><strong>Z-score classique :</strong> <code>z = (x - μ) / σ</code>. Anomalie si <code>|z| &gt; 3</code>.</li>
+            <li><strong>Z-score robuste :</strong> <code>z_rob = (x - médiane) / (1,4826 × MAD)</code> où <code>MAD = médiane(|x_i - médiane|)</code>. Résiste aux valeurs extrêmes qui masquent le z-score classique.</li>
+            <li><strong>Tukey (IQR) :</strong> <code>IQR = Q₃ - Q₁</code>. Clôture basse = <code>Q₁ - 1,5 × IQR</code> ; clôture haute = <code>Q₃ + 1,5 × IQR</code>.</li>
+            <li><strong>Précision, Rappel & F1 :</strong>
+              <ul>
+                <li><code>Précision = VP / (VP + FP)</code> (parmi mes alertes, combien sont vraies ?)</li>
+                <li><code>Rappel = VP / (VP + FN)</code> (parmi toutes les pannes, combien j'en ai attrapé ?)</li>
+                <li><code>F1 = 2 × (Précision × Rappel) / (Précision + Rappel)</code></li>
+              </ul>
+            </li>
+            <li><strong>Coût métier :</strong> <code>C = c_FP × FP + c_FN × FN</code>. On choisit le seuil qui minimise <code>C</code> tout en restant sous la capacité max d'alertes.</li>
           </ul>
         </div>
       </details>
@@ -555,13 +563,25 @@
           ], 0, "Imputer avant le split et garder une alarme liée à la panne provoquent une fuite de données (data leakage). En télémétrie, le split doit être chronologique.")}
 
           <p style="margin-top:14px;"><strong>Partie B (K-means, k=2) :</strong> Relevés (p, q) : ${pts.map((p,i)=>`x${i+1}=(${p[0]},${p[1]})`).join(", ")}. Départ : μ₁ = x₁ = (${pts[0][0]},${pts[0][1]}), μ₂ = x₃ = (${pts[2][0]},${pts[2][1]}).</p>
-          ${addNumField("e1_2", "1.2 Après la 1ère affectation et mise à jour, que vaut la coordonnée p (abscisse) du nouveau μ₁ ?", mu1_1_x, "C₁ = {x₁, x₂}, donc μ₁ = ((" + pts[0][0] + "+" + pts[1][0] + ")/2, " + mu1_1_y + ") = (" + mu1_1_x + ", " + mu1_1_y + "). Et μ₂ = (" + mu2_1_x + ", " + mu2_1_y + ").")}
+          ${addNumField("e1_2", "1.2 Après la 1ère affectation et mise à jour, que vaut la coordonnée p (abscisse) du nouveau μ₁ ?", mu1_1_x,
+            "<b>Formule distance :</b> d(x, μ) = √((p - p_μ)² + (q - q_μ)²).<br>" +
+            "<b>1) Affectation :</b> x₂=(" + pts[1][0] + "," + pts[1][1] + ") est à distance 1 de μ₁ et √8≈2,83 de μ₂ → va dans C₁. x₄, x₅, x₆ sont plus proches de μ₂ → vont dans C₂. Donc C₁={x₁, x₂} et C₂={x₃, x₄, x₅, x₆}.<br>" +
+            "<b>2) Mise à jour (moyenne de chaque coordonnée) :</b> μ₁ = ((" + pts[0][0] + "+" + pts[1][0] + ")/2 ; (" + pts[0][1] + "+" + pts[1][1] + ")/2) = (<b>" + mu1_1_x + "</b> ; " + mu1_1_y + "). Et μ₂ = (" + mu2_1_x + " ; " + mu2_1_y + ").")}
           ${addSelectField("e1_3", "1.3 À la 2e itération, que devient le point x₃ ?", [
             "x₃ passe dans C₁ (plus proche de μ₁ que de μ₂)",
             "x₃ reste dans C₂",
             "x₃ devient un point de bruit (-1)"
-          ], 0, "d²(x₃, μ₁) = 2,5² + 2² = 10,25 < d²(x₃, μ₂) = 3,25² + 3,75² = 24,625. Donc x₃ rejoint C₁ !")}
-          ${addNumField("e1_4", "1.4 Que vaut l'inertie finale J (C₁={x₁,x₂,x₃}, C₂={x₄,x₅,x₆}) ?", J_final, "C₁ a pour centre (" + (7/3+shift).toFixed(2) + ", " + (5/3+shift).toFixed(2) + ") → inertie 22/3. C₂ a pour centre (" + (25/3+shift).toFixed(2) + ", " + (8+shift) + ") → inertie 8/3. Total J = 30/3 = 10 (et l'algorithme a convergé).")}
+          ], 0,
+            "<b>Méthode :</b> on recalcule la distance au carré de x₃=(" + pts[2][0] + "," + pts[2][1] + ") aux deux nouveaux centres.<br>" +
+            "• d²(x₃, μ₁) = (" + pts[2][0] + " - " + mu1_1_x + ")² + (" + pts[2][1] + " - " + mu1_1_y + ")² = 2,5² + 2² = 6,25 + 4 = <b>10,25</b>.<br>" +
+            "• d²(x₃, μ₂) = (" + pts[2][0] + " - " + mu2_1_x + ")² + (" + pts[2][1] + " - " + mu2_1_y + ")² = (-3,25)² + (-3,75)² = 10,5625 + 14,0625 = <b>24,625</b>.<br>" +
+            "Comme 10,25 &lt; 24,625, x₃ quitte C₂ et rejoint <b>C₁</b> !")}
+          ${addNumField("e1_4", "1.4 Que vaut l'inertie finale J (C₁={x₁,x₂,x₃}, C₂={x₄,x₅,x₆}) ?", J_final,
+            "<b>Formule inertie :</b> J = Σ ||x_i - μ_j||² (somme des distances <b>au carré</b> dans chaque groupe).<br>" +
+            "<b>1) Nouveaux centres :</b> μ₁ = (7/3 + " + shift + " ; 5/3 + " + shift + ") et μ₂ = (25/3 + " + shift + " ; " + (8+shift) + ").<br>" +
+            "<b>2) Calcul C₁ :</b> (4/3)²+(2/3)² + (1/3)²+(2/3)² + (5/3)²+(4/3)² = 20/9 + 5/9 + 41/9 = 66/9 = <b>22/3</b>.<br>" +
+            "<b>3) Calcul C₂ :</b> (1/3)²+1² + (2/3)²+0² + (1/3)²+1² = 10/9 + 4/9 + 10/9 = 24/9 = <b>8/3</b>.<br>" +
+            "<b>Total :</b> J = 22/3 + 8/3 = 30/3 = <b>10</b>. À l'itération suivante aucun point ne bouge → convergence !")}
           ${addNumField("e1_5", "1.5 Sur un autre jeu, J = (240 ; 62 ; 18 ; 14 ; 11 ; 9) pour k=1..6. Quel k retenir par le coude ?", 3, "Forte baisse jusqu'à k=3 (240→62→18), puis plateau (18→14→11→9). On confirme avec la silhouette.")}
         </div>
 
@@ -569,8 +589,17 @@
         <div class="course-card">
           <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 2 — CAH & DBSCAN (5 pts)</h3>
           <p><strong>Partie A (CAH) :</strong> Distances : d(P,Q)=${dPQ}, d(S,T)=${dST}, d(Q,R)=${dQR}, d(P,R)=${dPR}, d(R,S)=${dRS}, d(P,T)=${dPT}.</p>
-          ${addNumField("e2_1", "2.1 En liaison simple (min), à quelle hauteur fusionne {P,Q,R} avec {S,T} (dernière fusion) ?", dRS, "Fusions en simple : {P,Q} à " + dPQ + ", {S,T} à " + dST + ", {P,Q,R} à " + dQR + ", puis {P,Q,R}∪{S,T} à min = d(R,S) = " + dRS + ".")}
-          ${addNumField("e2_2", "2.2 En liaison complète (max), à quelle hauteur se fait cette dernière fusion ?", dPT, "En complète : {P,Q} à " + dPQ + ", {S,T} à " + dST + ", {P,Q,R} à " + dPR + ", puis dernière fusion à max = d(P,T) = " + dPT + " (plus haut qu'en simple).")}
+          ${addNumField("e2_1", "2.1 En liaison simple (min), à quelle hauteur fusionne {P,Q,R} avec {S,T} (dernière fusion) ?", dRS,
+            "<b>Formule liaison simple :</b> d(A, B) = min d(x, y) pour x ∈ A, y ∈ B (on prend toujours la plus petite distance entre les 2 groupes).<br>" +
+            "1) Plus petite distance globale : d(P,Q) = " + dPQ + " → fusion {P,Q} à <b>" + dPQ + "</b>.<br>" +
+            "2) Ensuite d(S,T) = " + dST + " → fusion {S,T} à <b>" + dST + "</b>.<br>" +
+            "3) Pour R avec {P,Q} : min(d(P,R)=" + dPR + ", d(Q,R)=" + dQR + ") = <b>" + dQR + "</b> → fusion {P,Q,R}.<br>" +
+            "4) Dernière fusion {P,Q,R} avec {S,T} : on prend le min de toutes les paires entre eux = d(R,S) = <b>" + dRS + "</b>.")}
+          ${addNumField("e2_2", "2.2 En liaison complète (max), à quelle hauteur se fait cette dernière fusion ?", dPT,
+            "<b>Formule liaison complète :</b> d(A, B) = max d(x, y) pour x ∈ A, y ∈ B (on prend la plus grande distance entre les 2 groupes).<br>" +
+            "1) {P,Q} à <b>" + dPQ + "</b>, puis {S,T} à <b>" + dST + "</b>.<br>" +
+            "2) R avec {P,Q} : max(d(P,R)=" + dPR + ", d(Q,R)=" + dQR + ") = <b>" + dPR + "</b>.<br>" +
+            "3) Dernière fusion {P,Q,R} avec {S,T} : on prend le max de toutes les paires entre eux = d(P,T) = <b>" + dPT + "</b> (bien plus haut qu'en simple !).")}
 
           <p style="margin-top:14px;"><strong>Partie B (DBSCAN, ε = 0,3, min_samples = 5, point compris) :</strong> R₁(|N|=6), R₂(|N|=4, à 0,2 de R₁), R₃(|N|=3, pas de cœur proche, cœur à 0,45), R₄(|N|=5).</p>
           ${addSelectField("e2_4", "2.4 Quel est le statut exact de (R₁, R₂, R₃, R₄) ?", [
@@ -589,12 +618,26 @@
         <div class="course-card">
           <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 3 — Évaluation, ACP & Profilage (4 pts)</h3>
           <p><strong>Partie A :</strong> Réf = [N,N,N,N,C,C,C,D,D,D], Cluster = [1,1,1,2,2,2,2,3,3,1].</p>
-          ${addNumField("e3_1", "3.1 Que vaut la pureté de cette partition (à 0,01 près) ?", 0.8, "Cluster 1 : max(3N,1D)=3 ; Cluster 2 : max(1N,3C)=3 ; Cluster 3 : 2D=2. Pureté = (3+3+2)/10 = 0,80.")}
-          ${addNumField("e3_3", "3.3 Si a(i) = " + silA + " et b(i) = " + silB + ", que vaut la silhouette s(i) ?", silVal, "s(i) = (" + silB + " - " + silA + ") / " + silB + " = " + silVal + " (bien regroupé ; s ∈ [-1, 1]).")}
+          ${addNumField("e3_1", "3.1 Que vaut la pureté de cette partition (à 0,01 près) ?", 0.8,
+            "<b>Formule Pureté :</b> (1 / n) × Σ max_u n_uv.<br>" +
+            "<b>Comment l'utiliser :</b> dans chaque cluster, on compte la classe majoritaire (le max), on additionne ces max, puis on divise par n = 10.<br>" +
+            "• Cluster 1 : (3 N, 0 C, 1 D) → max = <b>3</b><br>" +
+            "• Cluster 2 : (1 N, 3 C, 0 D) → max = <b>3</b><br>" +
+            "• Cluster 3 : (0 N, 0 C, 2 D) → max = <b>2</b><br>" +
+            "<b>Calcul :</b> (3 + 3 + 2) / 10 = 8 / 10 = <b>0,80</b>.")}
+          ${addNumField("e3_3", "3.3 Si a(i) = " + silA + " et b(i) = " + silB + ", que vaut la silhouette s(i) ?", silVal,
+            "<b>Formule Silhouette :</b> s(i) = (b(i) - a(i)) / max(a(i), b(i)), toujours dans [-1, 1].<br>" +
+            "<b>Calcul :</b> (" + silB + " - " + silA + ") / " + silB + " = " + (silB - silA) + " / " + silB + " = <b>" + silVal + "</b> (proche de 1 → point bien regroupé).")}
 
           <p style="margin-top:14px;"><strong>Partie B (ACP sur 8 variables standardisées) :</strong> λ = (4,0 ; 1,6 ; 0,8 ; 0,6 ; 0,4 ; 0,3 ; 0,2 ; 0,1).</p>
-          ${addNumField("e3_4a", "3.4a Quel pourcentage de variance expliquée cumulée donnent PC1 + PC2 (en %) ?", 70, "(4,0 + 1,6) / 8 = 5,6 / 8 = 70 %. (Kaiser λ>1 retient 2 axes ; pour >90 % soit >7,2 il faut 5 axes).")}
-          ${addNumField("e3_4b", "3.4b Combien de composantes faut-il pour dépasser 90 % de variance expliquée ?", 5, "4+1,6+0,8+0,6 = 7,0 (87,5 %) ; +0,4 = 7,4 (92,5 %) → 5 composantes.")}
+          ${addNumField("e3_4a", "3.4a Quel pourcentage de variance expliquée cumulée donnent PC1 + PC2 (en %) ?", 70,
+            "<b>Formule :</b> en ACP normée sur p variables, Σ λ_j = p (ici 8). Part d'un axe = λ_j / p.<br>" +
+            "• PC1 = 4,0 / 8 = <b>50 %</b>.<br>" +
+            "• PC1 + PC2 = (4,0 + 1,6) / 8 = 5,6 / 8 = <b>70 %</b>.<br>" +
+            "• Critère de Kaiser (λ_j &gt; 1) → on garde <b>2 axes</b> (4,0 et 1,6).")}
+          ${addNumField("e3_4b", "3.4b Combien de composantes faut-il pour dépasser 90 % de variance expliquée ?", 5,
+            "<b>Méthode :</b> 90 % de 8 = 0,90 × 8 = <b>7,2</b>. On additionne les λ_j jusqu'à dépasser 7,2 :<br>" +
+            "4,0 + 1,6 + 0,8 + 0,6 = 7,0 (87,5 %, pas assez) → + 0,4 = <b>7,4</b> (92,5 %) → il faut <b>5 composantes</b>.")}
           ${addSelectField("e3_5", "3.5 Sur le cercle des corrélations, pression et débit sont longues et opposées (180°), temps_de_cycle est très courte près de l'origine :", [
             "pression et débit sont négativement corrélées ; on ne conclut rien sur temps_de_cycle dans ce plan",
             "pression et débit sont indépendantes ; temps_de_cycle est nulle",
@@ -610,14 +653,26 @@
         <div class="course-card">
           <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 4 — Détection d'anomalies (4 pts)</h3>
           <p>11 températures (°C) : ${temps.join(", ")} (Q₁=${q1}, Q₃=${q3}).</p>
-          ${addNumField("e4_1", "4.1 Quelle est la borne haute B_sup de Tukey (Q₃ + 1,5 × IQR) ?", bsup, "IQR = " + iqr + ". B_sup = " + q3 + " + 7,5 = " + bsup + ". Donc " + temps[10] + " > " + bsup + " (outlier potentiel).")}
-          ${addNumField("e4_2", "4.2 Médiane = " + med + ", MAD = 2. Que vaut le z-score robuste de " + temps[10] + " (arrondi à 0,01) ?", 10.12, "z_rob = (30) / (1,4826 × 2) = 30 / 2,9652 ≈ 10,12 > 3 (détecté, alors que le z-score classique ≈ 2,90 est masqué par l'outlier).")}
-          ${addNumField("e4_3", "4.3 Sur 250 relevés : 25 alertes dont 15 vrais défauts (20 défauts au total). Que vaut la précision ?", prec, "VP=15, FP=10, FN=5. Précision = 15/25 = 0,60 (Rappel = 15/20 = 0,75, F1 ≈ 0,67).")}
+          ${addNumField("e4_1", "4.1 Quelle est la borne haute B_sup de Tukey (Q₃ + 1,5 × IQR) ?", bsup,
+            "<b>Formules Tukey :</b> IQR = Q₃ - Q₁ ; B_inf = Q₁ - 1,5 × IQR ; B_sup = Q₃ + 1,5 × IQR.<br>" +
+            "<b>Calcul :</b> IQR = " + q3 + " - " + q1 + " = <b>" + iqr + "</b>. B_sup = " + q3 + " + (1,5 × 5) = " + q3 + " + 7,5 = <b>" + bsup + "</b>.<br>" +
+            "Comme " + temps[10] + " &gt; " + bsup + ", c'est bien un outlier potentiel.")}
+          ${addNumField("e4_2", "4.2 Médiane = " + med + ", MAD = 2. Que vaut le z-score robuste de " + temps[10] + " (arrondi à 0,01) ?", 10.12,
+            "<b>Formule :</b> z_rob = (x - médiane) / (1,4826 × MAD) où MAD = médiane(|x_i - médiane|).<br>" +
+            "<b>Calcul :</b> z_rob = (" + temps[10] + " - " + med + ") / (1,4826 × 2) = 30 / 2,9652 ≈ <b>10,12</b> (&gt; 3, détecté !).<br>" +
+            "Alors que le z-score classique = (95 - 67,55) / 9,45 ≈ <b>2,90</b> (&lt; 3, raté à cause de l'effet de masquage de l'outlier sur μ et σ).")}
+          ${addNumField("e4_3", "4.3 Sur 250 relevés : 25 alertes dont 15 vrais défauts (20 défauts au total). Que vaut la précision ?", prec,
+            "<b>Comment trouver VP, FP, FN :</b> VP = 15 (vrais défauts trouvés) ; FP = 25 - 15 = 10 (fausses alertes) ; FN = 20 - 15 = 5 (pannes ratées).<br>" +
+            "<b>Formules :</b> Précision = VP / (VP + FP) = 15 / 25 = <b>0,60</b> ; Rappel = VP / (VP + FN) = 15 / 20 = <b>0,75</b> ; F1 = 2×(0,6×0,75)/(0,6+0,75) ≈ <b>0,67</b>.")}
           ${addSelectField("e4_4", "4.4 Avec c_FP=100€, c_FN=1500€ et max 40 alertes (20 défauts), quel seuil choisir entre S1(FP=10,FN=5), S2(FP=30,FN=1) et S3(FP=18,FN=3) ?", [
             "S3 (35 alertes ≤ 40, coût = 6 300 €)",
             "S2 (49 alertes, coût = 4 500 €)",
             "S1 (25 alertes, coût = 8 500 €)"
-          ], 0, "S2 coûte 4 500 € mais génère 19+30 = 49 alertes (> 40). S3 génère 17+18 = 35 alertes (≤ 40) pour 6 300 € < 8 500 €.")}
+          ], 0,
+            "<b>Formules :</b> VP = Total_défauts - FN = 20 - FN ; Alertes = VP + FP ; Coût C = 100×FP + 1500×FN.<br>" +
+            "• S1 : 25 alertes, C = 100×10 + 1500×5 = <b>8 500 €</b>.<br>" +
+            "• S2 : VP=19 → Alertes = 19 + 30 = <b>49</b> (&gt; 40, hors capacité !), C = 3000 + 1500 = 4 500 €.<br>" +
+            "• S3 : VP=17 → Alertes = 17 + 18 = <b>35</b> (≤ 40), C = 1800 + 4500 = <b>6 300 €</b> → meilleur choix réalisable !")}
           ${addNumField("e4_5", "4.5 Avec contamination = 5 % sur 250 relevés, combien d'alertes attend-on (nombre entier arrondi ou exact) ?", 12.5, "250 × 0,05 = 12,5 (12 ou 13 alertes).")}
         </div>
 
@@ -625,9 +680,17 @@
         <div class="course-card">
           <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 5 — Règles d'association (3 pts)</h3>
           <p>10 relevés : 1:(S,P,F), 2:(S,P), 3:(S,B,F), 4:(S,P,F), 5:(B), 6:(P,F), 7:(S,P,F), 8:(S), 9:(B,F), 10:(P).</p>
-          ${addNumField("e5_1", "5.1 Que vaut supp({S, P, F}) ?", suppSPF, "{S,P,F} apparaît dans les relevés 1, 4, 7 → 3/10 = 0,3.")}
-          ${addNumField("e5_3a", "5.3a Pour {S, P} ⇒ F, que vaut la confiance ?", confSPF, "supp({S,P,F}) / supp({S,P}) = 0,3 / 0,4 = 0,75.")}
-          ${addNumField("e5_3b", "5.3b Pour {S, P} ⇒ F, que vaut le lift (supp(F) = 0,6) ?", liftSPF, "conf / supp(F) = 0,75 / 0,6 = 1,25 (> 1 : association positive modeste). Si une règle X⇒F a conf = 0,6 = supp(F), alors lift = 1 (aucun intérêt).")}
+          ${addNumField("e5_1", "5.1 Que vaut supp({S, P, F}) ?", suppSPF,
+            "<b>Formule Support :</b> supp(X) = (nb de relevés contenant tous les items de X) / N.<br>" +
+            "<b>Calcul :</b> {S, P, F} est présent dans les relevés 1, 4 et 7 → 3 fois sur N = 10 → 3 / 10 = <b>0,30</b>.")}
+          ${addNumField("e5_3a", "5.3a Pour {S, P} ⇒ F, que vaut la confiance ?", confSPF,
+            "<b>Formule Confiance :</b> conf(X ⇒ Y) = supp(X ∪ Y) / supp(X).<br>" +
+            "<b>Calcul :</b> {S, P} apparaît 4 fois (relevés 1, 2, 4, 7) donc supp({S,P}) = 0,4. Et {S,P,F} = 0,3.<br>" +
+            "Donc conf = 0,3 / 0,4 = <b>0,75</b>.")}
+          ${addNumField("e5_3b", "5.3b Pour {S, P} ⇒ F, que vaut le lift (supp(F) = 0,6) ?", liftSPF,
+            "<b>Formule Lift :</b> lift(X ⇒ Y) = conf(X ⇒ Y) / supp(Y).<br>" +
+            "<b>Calcul :</b> 0,75 / 0,6 = <b>1,25</b> (&gt; 1 → association positive modeste).<br>" +
+            "<i>Remarque :</i> si une règle X ⇒ F a conf = 0,6 = supp(F), alors lift = 0,6 / 0,6 = <b>1,0</b> → aucune utilité (indépendance).")}
           ${addSelectField("e5_4", "5.4 Un technicien relève les seuils des alarmes S et P pour « éviter les pannes ». Quelle critique est juste ?", [
             "Il confond symptôme/indicateur et causalité, et perd la détection précoce (plus de FN)",
             "C'est une bonne idée car le lift devient égal à 0"
