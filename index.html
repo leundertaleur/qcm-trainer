@@ -294,12 +294,13 @@
     </header>
 
     <div class="nav-tabs">
-      <button class="tab-btn active" id="tab-qcm" onclick="switchTab('qcm')">Entraînement QCM</button>
+      <button class="tab-btn" id="tab-qcm" onclick="switchTab('qcm')">Entraînement QCM</button>
+      <button class="tab-btn active" id="tab-controle" onclick="switchTab('controle')">Contrôle sur table (5 Exos interactifs)</button>
       <button class="tab-btn" id="tab-cours" onclick="switchTab('cours')">Cours interactifs & Calculateurs</button>
     </div>
 
     <!-- ONGLET 1 : QCM -->
-    <div id="view-qcm">
+    <div id="view-qcm" class="hidden">
       <div class="status-bar">
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
           <span class="badge">Répondu : <strong id="answered-count">0</strong> / <strong id="total-count">18</strong></span>
@@ -317,6 +318,26 @@
         <div class="footer-actions">
           <button class="btn-primary" onclick="generateNewQuiz()">Générer un nouveau QCM</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ONGLET 3 : CONTRÔLE SUR TABLE (5 EXERCICES INTERACTIFS) -->
+    <div id="view-controle">
+      <div class="course-card" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+        <div>
+          <h2 style="margin:0 0 4px; color:var(--accent); font-size:1.18rem;">Simulation Contrôle sur table (2h — /20)</h2>
+          <p style="margin:0; color:var(--muted); font-size:0.9rem;">Calqué sur ton sujet de révision officiel (5 exercices). Remplis tes réponses puis clique sur « Corriger » pour voir la démarche complète.</p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn-primary" onclick="loadControleExam(false)">Sujet officiel</button>
+          <button class="btn-secondary" onclick="loadControleExam(true)">Nouveau sujet (chiffres variés)</button>
+          <button class="btn-success" onclick="gradeControleExam()">Corriger tout</button>
+        </div>
+      </div>
+      <div id="controle-container"></div>
+      <div class="result-box" id="controle-result">
+        <p class="score-big" id="controle-score"></p>
+        <p id="controle-detail" style="margin:0; color:var(--muted);"></p>
       </div>
     </div>
 
@@ -455,12 +476,226 @@
 
   <script>
     function switchTab(tab) {
-      const isQcm = tab === "qcm";
-      document.getElementById("view-qcm").classList.toggle("hidden", !isQcm);
-      document.getElementById("view-cours").classList.toggle("hidden", isQcm);
-      document.getElementById("qcm-controls").classList.toggle("hidden", !isQcm);
-      document.getElementById("tab-qcm").classList.toggle("active", isQcm);
-      document.getElementById("tab-cours").classList.toggle("active", !isQcm);
+      document.getElementById("view-qcm").classList.toggle("hidden", tab !== "qcm");
+      document.getElementById("view-controle").classList.toggle("hidden", tab !== "controle");
+      document.getElementById("view-cours").classList.toggle("hidden", tab !== "cours");
+      document.getElementById("qcm-controls").classList.toggle("hidden", tab !== "qcm");
+      document.getElementById("tab-qcm").classList.toggle("active", tab === "qcm");
+      document.getElementById("tab-controle").classList.toggle("active", tab === "controle");
+      document.getElementById("tab-cours").classList.toggle("active", tab === "cours");
+    }
+
+    // --- CONTRÔLE SUR TABLE INTERACTIF (5 EXERCICES) ---
+    let controleFields = [];
+
+    function loadControleExam(randomized) {
+      document.getElementById("controle-result").classList.remove("visible");
+      controleFields = [];
+      const container = document.getElementById("controle-container");
+
+      // Exo 1 : K-means (officiel ou variante)
+      const shift = randomized ? randInt(1, 3) : 0;
+      const pts = [
+        [1 + shift, 1 + shift],
+        [2 + shift, 1 + shift],
+        [4 + shift, 3 + shift],
+        [8 + shift, 7 + shift],
+        [9 + shift, 8 + shift],
+        [8 + shift, 9 + shift]
+      ];
+      // Après itération 2 : C1={x1,x2,x3}, C2={x4,x5,x6} -> J identique = 10 !
+      const mu1_1_x = 1.5 + shift, mu1_1_y = 1 + shift;
+      const mu2_1_x = 7.25 + shift, mu2_1_y = 6.75 + shift;
+      const J_final = 10;
+
+      // Exo 2 : CAH & DBSCAN
+      const dPQ = randomized ? 1 : 2;
+      const dST = randomized ? 2 : 3;
+      const dQR = randomized ? 3 : 4;
+      const dPR = dQR + 1;
+      const dRS = 6, dPT = 10;
+
+      // Exo 3 : Pureté, Silhouette, ACP
+      const silA = randomized ? 2 : 1;
+      const silB = randomized ? 5 : 4;
+      const silVal = Number(((silB - silA) / silB).toFixed(2));
+
+      // Exo 4 : Anomalies (officiel ou décalé)
+      const tShift = randomized ? 5 : 0;
+      const temps = [61, 62, 63, 63, 64, 65, 66, 67, 68, 69, 95].map(v => v + tShift);
+      const q1 = 63 + tShift, q3 = 68 + tShift, iqr = 5, bsup = q3 + 7.5, med = 65 + tShift, mad = 2;
+      const vp = 15, fp = 10, fn = 5, prec = 0.60, rap = 0.75;
+      const cFP = 100, cFN = 1500;
+      const alertesS2 = 19 + 30; // 49
+      const alertesS3 = 17 + 18; // 35
+      const costS1 = 10 * cFP + 5 * cFN; // 8500
+      const costS2 = 30 * cFP + 1 * cFN; // 4500
+      const costS3 = 18 * cFP + 3 * cFN; // 6300
+
+      // Exo 5 : Règles d'association
+      const suppS = 0.6, suppSP = 0.4, suppSPF = 0.3, suppF = 0.6, confSPF = 0.75, liftSPF = 1.25;
+
+      const exosHtml = `
+        <!-- EXO 1 -->
+        <div class="course-card">
+          <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 1 — Préparer et segmenter les relevés d'une pompe (4 pts)</h3>
+          <p><strong>Partie A :</strong> Un collègue impute par la médiane sur <em>tout le jeu</em>, découpe <em>au hasard</em> train/test, et garde <code>alarme_surchauffe</code> en entrée.</p>
+          ${addSelectField("e1_1", "1.1 Quelle faute est commise (imputation globale + colonne alarme) et quel découpage faut-il faire en télémétrie ?", [
+            "Fuite de données (data leakage) ; il faut un découpage chronologique et fit uniquement sur le train",
+            "Surapprentissage ; il faut un découpage aléatoire stratifié",
+            "Biais de popularité ; il faut supprimer la médiane"
+          ], 0, "Imputer avant le split et garder une alarme liée à la panne provoquent une fuite de données (data leakage). En télémétrie, le split doit être chronologique.")}
+
+          <p style="margin-top:14px;"><strong>Partie B (K-means, k=2) :</strong> Relevés (p, q) : ${pts.map((p,i)=>`x${i+1}=(${p[0]},${p[1]})`).join(", ")}. Départ : μ₁ = x₁ = (${pts[0][0]},${pts[0][1]}), μ₂ = x₃ = (${pts[2][0]},${pts[2][1]}).</p>
+          ${addNumField("e1_2", "1.2 Après la 1ère affectation et mise à jour, que vaut la coordonnée p (abscisse) du nouveau μ₁ ?", mu1_1_x, "C₁ = {x₁, x₂}, donc μ₁ = ((" + pts[0][0] + "+" + pts[1][0] + ")/2, " + mu1_1_y + ") = (" + mu1_1_x + ", " + mu1_1_y + "). Et μ₂ = (" + mu2_1_x + ", " + mu2_1_y + ").")}
+          ${addSelectField("e1_3", "1.3 À la 2e itération, que devient le point x₃ ?", [
+            "x₃ passe dans C₁ (plus proche de μ₁ que de μ₂)",
+            "x₃ reste dans C₂",
+            "x₃ devient un point de bruit (-1)"
+          ], 0, "d²(x₃, μ₁) = 2,5² + 2² = 10,25 < d²(x₃, μ₂) = 3,25² + 3,75² = 24,625. Donc x₃ rejoint C₁ !")}
+          ${addNumField("e1_4", "1.4 Que vaut l'inertie finale J (C₁={x₁,x₂,x₃}, C₂={x₄,x₅,x₆}) ?", J_final, "C₁ a pour centre (" + (7/3+shift).toFixed(2) + ", " + (5/3+shift).toFixed(2) + ") → inertie 22/3. C₂ a pour centre (" + (25/3+shift).toFixed(2) + ", " + (8+shift) + ") → inertie 8/3. Total J = 30/3 = 10 (et l'algorithme a convergé).")}
+          ${addNumField("e1_5", "1.5 Sur un autre jeu, J = (240 ; 62 ; 18 ; 14 ; 11 ; 9) pour k=1..6. Quel k retenir par le coude ?", 3, "Forte baisse jusqu'à k=3 (240→62→18), puis plateau (18→14→11→9). On confirme avec la silhouette.")}
+        </div>
+
+        <!-- EXO 2 -->
+        <div class="course-card">
+          <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 2 — CAH & DBSCAN (5 pts)</h3>
+          <p><strong>Partie A (CAH) :</strong> Distances : d(P,Q)=${dPQ}, d(S,T)=${dST}, d(Q,R)=${dQR}, d(P,R)=${dPR}, d(R,S)=${dRS}, d(P,T)=${dPT}.</p>
+          ${addNumField("e2_1", "2.1 En liaison simple (min), à quelle hauteur fusionne {P,Q,R} avec {S,T} (dernière fusion) ?", dRS, "Fusions en simple : {P,Q} à " + dPQ + ", {S,T} à " + dST + ", {P,Q,R} à " + dQR + ", puis {P,Q,R}∪{S,T} à min = d(R,S) = " + dRS + ".")}
+          ${addNumField("e2_2", "2.2 En liaison complète (max), à quelle hauteur se fait cette dernière fusion ?", dPT, "En complète : {P,Q} à " + dPQ + ", {S,T} à " + dST + ", {P,Q,R} à " + dPR + ", puis dernière fusion à max = d(P,T) = " + dPT + " (plus haut qu'en simple).")}
+
+          <p style="margin-top:14px;"><strong>Partie B (DBSCAN, ε = 0,3, min_samples = 5, point compris) :</strong> R₁(|N|=6), R₂(|N|=4, à 0,2 de R₁), R₃(|N|=3, pas de cœur proche, cœur à 0,45), R₄(|N|=5).</p>
+          ${addSelectField("e2_4", "2.4 Quel est le statut exact de (R₁, R₂, R₃, R₄) ?", [
+            "R₁=Cœur, R₂=Frontière, R₃=Bruit (-1), R₄=Cœur",
+            "R₁=Cœur, R₂=Bruit, R₃=Frontière, R₄=Cœur",
+            "R₁=Cœur, R₂=Frontière, R₃=Frontière, R₄=Frontière"
+          ], 0, "R₁ (6≥5) et R₄ (5≥5) sont cœurs ; R₂ (4<5 mais à 0,2≤0,3 d'un cœur) est frontière ; R₃ (3<5 et cœur à 0,45>0,3) est bruit (-1).")}
+          ${addSelectField("e2_5", "2.5 Quand préférer K-means à DBSCAN ?", [
+            "Quand les nuages ont des densités très différentes (DBSCAN échoue avec un seul ε)",
+            "Quand les nuages sont en forme de lunes ou d'anneaux",
+            "Quand on veut détecter automatiquement des relevés isolés (-1)"
+          ], 0, "DBSCAN peine sur des densités très différentes avec un seul ε ; K-means est adapté à k groupes convexes sur grands jeux.")}
+        </div>
+
+        <!-- EXO 3 -->
+        <div class="course-card">
+          <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 3 — Évaluation, ACP & Profilage (4 pts)</h3>
+          <p><strong>Partie A :</strong> Réf = [N,N,N,N,C,C,C,D,D,D], Cluster = [1,1,1,2,2,2,2,3,3,1].</p>
+          ${addNumField("e3_1", "3.1 Que vaut la pureté de cette partition (à 0,01 près) ?", 0.8, "Cluster 1 : max(3N,1D)=3 ; Cluster 2 : max(1N,3C)=3 ; Cluster 3 : 2D=2. Pureté = (3+3+2)/10 = 0,80.")}
+          ${addNumField("e3_3", "3.3 Si a(i) = " + silA + " et b(i) = " + silB + ", que vaut la silhouette s(i) ?", silVal, "s(i) = (" + silB + " - " + silA + ") / " + silB + " = " + silVal + " (bien regroupé ; s ∈ [-1, 1]).")}
+
+          <p style="margin-top:14px;"><strong>Partie B (ACP sur 8 variables standardisées) :</strong> λ = (4,0 ; 1,6 ; 0,8 ; 0,6 ; 0,4 ; 0,3 ; 0,2 ; 0,1).</p>
+          ${addNumField("e3_4a", "3.4a Quel pourcentage de variance expliquée cumulée donnent PC1 + PC2 (en %) ?", 70, "(4,0 + 1,6) / 8 = 5,6 / 8 = 70 %. (Kaiser λ>1 retient 2 axes ; pour >90 % soit >7,2 il faut 5 axes).")}
+          ${addNumField("e3_4b", "3.4b Combien de composantes faut-il pour dépasser 90 % de variance expliquée ?", 5, "4+1,6+0,8+0,6 = 7,0 (87,5 %) ; +0,4 = 7,4 (92,5 %) → 5 composantes.")}
+          ${addSelectField("e3_5", "3.5 Sur le cercle des corrélations, pression et débit sont longues et opposées (180°), temps_de_cycle est très courte près de l'origine :", [
+            "pression et débit sont négativement corrélées ; on ne conclut rien sur temps_de_cycle dans ce plan",
+            "pression et débit sont indépendantes ; temps_de_cycle est nulle",
+            "pression et débit sont positivement corrélées"
+          ], 0, "180° = corrélation négative ; flèche courte = mal représentée sur (PC1, PC2).")}
+          ${addSelectField("e3_6", "3.6 Quel nom de segment respecte la consigne de prudence ?", [
+            "« Régime à vibration élevée » (descriptif, unités d'origine pour le métier)",
+            "« Roulement usé » (affirme une cause sans preuve)"
+          ], 0, "Toujours choisir un nom descriptif/prudent et exprimer les indicateurs dans les unités d'origine.")}
+        </div>
+
+        <!-- EXO 4 -->
+        <div class="course-card">
+          <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 4 — Détection d'anomalies (4 pts)</h3>
+          <p>11 températures (°C) : ${temps.join(", ")} (Q₁=${q1}, Q₃=${q3}).</p>
+          ${addNumField("e4_1", "4.1 Quelle est la borne haute B_sup de Tukey (Q₃ + 1,5 × IQR) ?", bsup, "IQR = " + iqr + ". B_sup = " + q3 + " + 7,5 = " + bsup + ". Donc " + temps[10] + " > " + bsup + " (outlier potentiel).")}
+          ${addNumField("e4_2", "4.2 Médiane = " + med + ", MAD = 2. Que vaut le z-score robuste de " + temps[10] + " (arrondi à 0,01) ?", 10.12, "z_rob = (30) / (1,4826 × 2) = 30 / 2,9652 ≈ 10,12 > 3 (détecté, alors que le z-score classique ≈ 2,90 est masqué par l'outlier).")}
+          ${addNumField("e4_3", "4.3 Sur 250 relevés : 25 alertes dont 15 vrais défauts (20 défauts au total). Que vaut la précision ?", prec, "VP=15, FP=10, FN=5. Précision = 15/25 = 0,60 (Rappel = 15/20 = 0,75, F1 ≈ 0,67).")}
+          ${addSelectField("e4_4", "4.4 Avec c_FP=100€, c_FN=1500€ et max 40 alertes (20 défauts), quel seuil choisir entre S1(FP=10,FN=5), S2(FP=30,FN=1) et S3(FP=18,FN=3) ?", [
+            "S3 (35 alertes ≤ 40, coût = 6 300 €)",
+            "S2 (49 alertes, coût = 4 500 €)",
+            "S1 (25 alertes, coût = 8 500 €)"
+          ], 0, "S2 coûte 4 500 € mais génère 19+30 = 49 alertes (> 40). S3 génère 17+18 = 35 alertes (≤ 40) pour 6 300 € < 8 500 €.")}
+          ${addNumField("e4_5", "4.5 Avec contamination = 5 % sur 250 relevés, combien d'alertes attend-on (nombre entier arrondi ou exact) ?", 12.5, "250 × 0,05 = 12,5 (12 ou 13 alertes).")}
+        </div>
+
+        <!-- EXO 5 -->
+        <div class="course-card">
+          <h3 style="margin:0 0 8px; color:var(--accent);">Exercice 5 — Règles d'association (3 pts)</h3>
+          <p>10 relevés : 1:(S,P,F), 2:(S,P), 3:(S,B,F), 4:(S,P,F), 5:(B), 6:(P,F), 7:(S,P,F), 8:(S), 9:(B,F), 10:(P).</p>
+          ${addNumField("e5_1", "5.1 Que vaut supp({S, P, F}) ?", suppSPF, "{S,P,F} apparaît dans les relevés 1, 4, 7 → 3/10 = 0,3.")}
+          ${addNumField("e5_3a", "5.3a Pour {S, P} ⇒ F, que vaut la confiance ?", confSPF, "supp({S,P,F}) / supp({S,P}) = 0,3 / 0,4 = 0,75.")}
+          ${addNumField("e5_3b", "5.3b Pour {S, P} ⇒ F, que vaut le lift (supp(F) = 0,6) ?", liftSPF, "conf / supp(F) = 0,75 / 0,6 = 1,25 (> 1 : association positive modeste). Si une règle X⇒F a conf = 0,6 = supp(F), alors lift = 1 (aucun intérêt).")}
+          ${addSelectField("e5_4", "5.4 Un technicien relève les seuils des alarmes S et P pour « éviter les pannes ». Quelle critique est juste ?", [
+            "Il confond symptôme/indicateur et causalité, et perd la détection précoce (plus de FN)",
+            "C'est une bonne idée car le lift devient égal à 0"
+          ], 0, "Masquer une alarme n'empêche pas la panne physique et augmente le risque de panne non anticipée.")}
+        </div>
+      `;
+
+      container.innerHTML = exosHtml;
+    }
+
+    function addNumField(id, label, expected, exp) {
+      controleFields.push({ id, type: "num", expected, exp });
+      return `
+        <div class="question-card" id="cc-${id}" style="margin-top:10px; padding:14px 16px;">
+          <p class="q-text" style="margin-bottom:8px; font-size:0.96rem;">${label}</p>
+          <input type="number" step="any" id="in-${id}" placeholder="Ta réponse..." style="width:160px; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-weight:600;" />
+          <div class="explanation" id="cexp-${id}"><strong>Correction :</strong> ${exp}</div>
+        </div>
+      `;
+    }
+
+    function addSelectField(id, label, opts, correctIdx, exp) {
+      const correctText = opts[correctIdx];
+      const shuffled = shuffle(opts);
+      const newIdx = shuffled.indexOf(correctText);
+      controleFields.push({ id, type: "select", expected: newIdx, exp });
+      const optsHtml = shuffled.map((o, i) => `
+        <label class="option-label" id="copt-${id}-${i}">
+          <input type="radio" name="cin-${id}" value="${i}" />
+          <span>${o}</span>
+        </label>
+      `).join("");
+      return `
+        <div class="question-card" id="cc-${id}" style="margin-top:10px; padding:14px 16px;">
+          <p class="q-text" style="margin-bottom:8px; font-size:0.96rem;">${label}</p>
+          <div class="options">${optsHtml}</div>
+          <div class="explanation" id="cexp-${id}"><strong>Correction :</strong> ${exp}</div>
+        </div>
+      `;
+    }
+
+    function gradeControleExam() {
+      let ok = 0;
+      controleFields.forEach(f => {
+        const card = document.getElementById(`cc-${f.id}`);
+        const expEl = document.getElementById(`cexp-${f.id}`);
+        expEl.classList.add("visible");
+        card.classList.remove("correct", "wrong");
+
+        if (f.type === "num") {
+          const val = parseFloat((document.getElementById(`in-${f.id}`).value || "").replace(",", "."));
+          if (!isNaN(val) && Math.abs(val - f.expected) <= 0.05) {
+            ok++; card.classList.add("correct");
+          } else {
+            card.classList.add("wrong");
+          }
+        } else {
+          const checked = document.querySelector(`input[name="cin-${f.id}"]:checked`);
+          const chosen = checked ? parseInt(checked.value, 10) : -1;
+          document.getElementById(`copt-${f.id}-${f.expected}`).classList.add("opt-right");
+          if (chosen === f.expected) {
+            ok++; card.classList.add("correct");
+          } else {
+            card.classList.add("wrong");
+            if (chosen !== -1) document.getElementById(`copt-${f.id}-${chosen}`).classList.add("opt-wrong");
+          }
+        }
+      });
+
+      const total = controleFields.length;
+      const note20 = ((ok / total) * 20).toFixed(1);
+      document.getElementById("controle-score").textContent = `Résultat : ${ok} / ${total} (${note20} / 20)`;
+      document.getElementById("controle-detail").textContent =
+        ok === total ? "Maîtrise totale des 5 exercices du contrôle !" : "Regarde les corrections détaillées en bleu sous chaque question.";
+      document.getElementById("controle-result").classList.add("visible");
+      document.getElementById("controle-result").scrollIntoView({ behavior: "smooth" });
     }
 
     function calcApriori() {
@@ -1147,6 +1382,8 @@
     calcApriori();
     calcSil();
     calcAnom();
+    loadControleExam(false);
+    switchTab("controle");
     generateNewQuiz();
   </script>
 </body>
